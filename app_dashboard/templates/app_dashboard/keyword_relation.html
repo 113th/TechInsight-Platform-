@@ -1,0 +1,290 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}關鍵詞關聯分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="keyword-relation-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-teal-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+            全文檢索與關鍵詞關聯分析
+        </h1>
+        <p class="text-slate-400">對您想要了解的議題進行全文檢索，找出有哪些詞彙與您的關鍵詞一起出現，建立關聯網路。</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Section -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card space-y-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-teal-600/10 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    輸入查詢條件
+                </h2>
+                
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">關心哪個關鍵詞？</label>
+                        <input type="text" v-model="form.userkey" @keyup.enter="search" 
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-teal-500 focus:ring-teal-500" 
+                            placeholder="例如：台積電 (可輸入多個，以空白隔開)">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">多詞搜尋條件</label>
+                        <div class="flex gap-6">
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" v-model="form.cond" value="and" class="text-teal-500 focus:ring-teal-500 bg-slate-800 border-slate-600">
+                                <span class="text-slate-300">AND (同時出現)</span>
+                            </label>
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" v-model="form.cond" value="or" class="text-teal-500 focus:ring-teal-500 bg-slate-800 border-slate-600">
+                                <span class="text-slate-300">OR (擇一出現)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">新聞類別</label>
+                        <select v-model="form.cate" class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-teal-500 focus:ring-teal-500 appearance-none">
+                            <option value="全部">全部</option>
+                            <option value="半導體">半導體</option>
+                            <option value="網路">網路</option>
+                            <option value="智慧手機">智慧手機</option>
+                            <option value="零組件">零組件</option>
+                            <option value="財經">財經</option>
+                            <option value="尖端科技">尖端科技</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">最近多少周？</label>
+                        <div class="flex gap-4 flex-wrap">
+                            <label v-for="w in 4" :key="w" class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" v-model="form.weeks" :value="w" class="text-teal-500 focus:ring-teal-500 bg-slate-800 border-slate-600">
+                                <span class="text-slate-300" v-text="w + ' 周'"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button @click="search" :disabled="loading" class="w-full btn-primary bg-teal-600 hover:bg-teal-500 shadow-[0_0_15px_rgba(13,148,136,0.4)] hover:shadow-[0_0_20px_rgba(20,184,166,0.6)] flex justify-center items-center gap-2 mt-4">
+                        <span v-if="loading" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                        <span v-text="loading ? '分析中...' : '開始關聯分析'"></span>
+                    </button>
+
+                    <div v-if="errorMsg" class="p-3 rounded-lg bg-red-900/30 border border-red-500/50 text-red-400 text-sm mt-3" v-text="errorMsg"></div>
+                </div>
+            </div>
+
+            <!-- News Links -->
+            <div class="card p-5 h-[400px] overflow-y-auto" v-show="newsLinks.length > 0">
+                <h3 class="text-sm font-medium text-slate-400 mb-3 uppercase tracking-wider sticky top-0 bg-dark-card py-2 z-10 backdrop-blur-md flex justify-between items-center">
+                    <span>相關新聞</span>
+                    <span class="text-teal-400 bg-teal-900/30 px-2 py-0.5 rounded-full text-xs normal-case" v-text="'共 ' + numArticles + ' 篇'"></span>
+                </h3>
+                <div class="space-y-3">
+                    <a v-for="(news, idx) in newsLinks" :key="idx" :href="news.link" target="_blank" class="block p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:border-teal-500/50 hover:bg-slate-800 transition-all group">
+                        <span class="text-xs text-brand-400 bg-brand-900/30 px-2 py-0.5 rounded border border-brand-500/20 mb-2 inline-block" v-text="news.category"></span>
+                        <p class="text-slate-200 text-sm font-medium leading-snug group-hover:text-teal-300 transition-colors" v-text="news.title"></p>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts & Content Section -->
+        <div class="lg:col-span-8 space-y-6">
+            <!-- Word Cloud -->
+            <div class="card min-h-[450px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path></svg>
+                    這些詞與它同時出現喔！ (關聯文字雲)
+                </h2>
+                
+                <div v-if="loading" class="flex-grow flex items-center justify-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-4 border-teal-500 border-t-transparent"></div>
+                </div>
+                <div id="wordCloud" class="flex-grow w-full h-[400px]" :class="{ 'hidden': loading }"></div>
+            </div>
+
+            <!-- Paragraphs -->
+            <div class="card max-h-[400px] overflow-y-auto" v-show="paragraphs.length > 0">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                    關鍵字所在的段落
+                </h2>
+                <div class="space-y-4">
+                    <div v-for="(p, idx) in paragraphs" :key="idx" class="p-4 rounded-xl bg-slate-900/50 border border-slate-700/50 text-slate-300 text-sm leading-relaxed" v-html="highlightKeyword(p)"></div>
+                </div>
+            </div>
+
+            <!-- Related Words List -->
+            <div class="card" v-show="relatedWords.length > 0">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                    關聯字清單
+                </h2>
+                <div class="flex flex-wrap gap-2">
+                    <span v-for="(word, idx) in relatedWords" :key="idx" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 text-sm hover:bg-slate-700 transition-colors" v-text="word"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- ECharts WordCloud Extension -->
+<script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2/dist/echarts-wordcloud.min.js"></script>
+
+<script type="module">
+    import { createApp, ref, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            const form = ref({
+                userkey: '台積電',
+                cond: 'and',
+                cate: '全部',
+                weeks: 2
+            });
+
+            const loading = ref(false);
+            const errorMsg = ref('');
+            
+            const numArticles = ref(0);
+            const newsLinks = ref([]);
+            const relatedWords = ref([]);
+            const paragraphs = ref([]);
+
+            let chartInstance = null;
+
+            const highlightKeyword = (text) => {
+                if (!form.value.userkey) return text;
+                const keywords = form.value.userkey.trim().split(/\s+/);
+                let highlighted = text;
+                keywords.forEach(kw => {
+                    if (kw) {
+                        const regex = new RegExp(`(${kw})`, 'gi');
+                        highlighted = highlighted.replace(regex, '<span class="text-teal-400 font-bold bg-teal-900/30 px-1 rounded">$1</span>');
+                    }
+                });
+                return highlighted;
+            };
+
+            const initWordCloud = (cloudData) => {
+                const dom = document.getElementById('wordCloud');
+                if (!dom) return;
+
+                if (!chartInstance) {
+                    chartInstance = echarts.init(dom, 'dark', { backgroundColor: 'transparent' });
+                    window.addEventListener('resize', () => chartInstance.resize());
+                }
+
+                // Map D3 cloud data format {text, size} to ECharts format {name, value}
+                const echartsData = cloudData.map(d => ({
+                    name: d.text,
+                    value: d.size
+                }));
+
+                const option = {
+                    tooltip: { show: true },
+                    series: [{
+                        type: 'wordCloud',
+                        shape: 'circle',
+                        left: 'center',
+                        top: 'center',
+                        width: '95%',
+                        height: '95%',
+                        sizeRange: [14, 60],
+                        rotationRange: [-45, 45],
+                        rotationStep: 45,
+                        gridSize: 8,
+                        drawOutOfBound: false,
+                        textStyle: {
+                            color: function () {
+                                const colors = ['#14b8a6', '#2dd4bf', '#0ea5e9', '#38bdf8', '#8b5cf6', '#a855f7', '#f43f5e', '#fb7185', '#f59e0b', '#fbbf24'];
+                                return colors[Math.floor(Math.random() * colors.length)];
+                            }
+                        },
+                        emphasis: {
+                            textStyle: { shadowBlur: 10, shadowColor: '#fff' }
+                        },
+                        data: echartsData
+                    }]
+                };
+
+                chartInstance.setOption(option);
+            };
+
+            const search = async () => {
+                if (!form.value.userkey.trim()) {
+                    errorMsg.value = '請輸入關鍵字';
+                    return;
+                }
+
+                loading.value = true;
+                errorMsg.value = '';
+
+                try {
+                    const formData = new URLSearchParams();
+                    formData.append('userkey', form.value.userkey);
+                    formData.append('cate', form.value.cate);
+                    formData.append('weeks', form.value.weeks);
+                    formData.append('cond', form.value.cond);
+
+                    const response = await fetch('/api_get_userkey_associate/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        errorMsg.value = data.error;
+                        numArticles.value = 0;
+                        newsLinks.value = [];
+                        relatedWords.value = [];
+                        paragraphs.value = [];
+                        if(chartInstance) chartInstance.clear();
+                    } else {
+                        numArticles.value = data.num_articles || 0;
+                        newsLinks.value = data.newslinks || [];
+                        relatedWords.value = data.related_words || [];
+                        paragraphs.value = data.same_paragraph || [];
+                        
+                        // Small delay to let Vue render the div without hidden class
+                        setTimeout(() => {
+                            initWordCloud(data.clouddata || []);
+                        }, 50);
+                    }
+
+                } catch (e) {
+                    errorMsg.value = '連線發生錯誤，請稍後再試。';
+                    console.error(e);
+                } finally {
+                    loading.value = false;
+                }
+            };
+
+            onMounted(() => {
+                search();
+            });
+
+            return {
+                form, loading, errorMsg, numArticles, newsLinks, relatedWords, paragraphs, search, highlightKeyword
+            };
+        }
+    }).mount('#keyword-relation-app');
+</script>
+{% endblock %}

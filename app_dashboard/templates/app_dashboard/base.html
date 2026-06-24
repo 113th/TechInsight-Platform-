@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AI 商業智慧分析平台{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Microsoft JhengHei', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6', // Primary Blue
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                            950: '#172554',
+                        },
+                        dark: {
+                            bg: '#0f172a',    // Deep slate black
+                            card: '#1e293b',  // Card background
+                            border: '#334155' // Border color
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Vue 3 Import Map -->
+    <script type="importmap">
+      {
+        "imports": {
+          "vue": "https://unpkg.com/vue@3/dist/vue.esm-browser.js"
+        }
+      }
+    </script>
+    
+    <!-- ECharts (Common for all pages) -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                @apply bg-dark-card/80 backdrop-blur-md border border-dark-border shadow-lg;
+            }
+            .neon-text {
+                @apply text-brand-400 drop-shadow-[0_0_8px_rgba(96,165,250,0.8)];
+            }
+            .neon-border {
+                @apply border border-brand-500/50 shadow-[0_0_10px_rgba(59,130,246,0.5)];
+            }
+        }
+
+        body {
+            @apply bg-dark-bg text-slate-200 antialiased min-h-screen flex flex-col selection:bg-brand-500 selection:text-white;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            @apply bg-dark-bg;
+        }
+        ::-webkit-scrollbar-thumb {
+            @apply bg-slate-600 rounded-full;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            @apply bg-brand-500;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="dark">
+    <!-- Navbar -->
+    <nav class="fixed top-0 w-full z-50 glass border-b-0 border-dark-border/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between py-3 gap-4">
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.6)]">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <a href="/" class="text-xl font-bold text-white tracking-wide">Tech<span class="text-brand-400">Insight</span></a>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="flex flex-wrap items-center gap-1 mt-2 sm:mt-0">
+                    <a href="/" class="nav-item {% if request.path == '/' %}active{% endif %}">首頁</a>
+                    
+                    <!-- Dropdown: 分析圖表 -->
+                    <div class="relative group">
+                        <button class="nav-item flex items-center gap-1">
+                            分析圖表
+                            <svg class="w-4 h-4 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div class="absolute left-0 mt-2 w-48 rounded-xl shadow-lg glass opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-left scale-95 group-hover:scale-100 border border-dark-border">
+                            <div class="py-1">
+                                <a href="/top-keyword/" class="dropdown-item">熱門關鍵詞</a>
+                                <a href="/top-person/" class="dropdown-item">熱門人物</a>
+                                <a href="/user-keyword/" class="dropdown-item">關鍵詞分析</a>
+                                <a href="/keyword-relation/" class="dropdown-item">關鍵詞關聯</a>
+                                <a href="/midterm-analysis/" class="dropdown-item">公司分析</a>
+                                <a href="/company-pk/" class="dropdown-item">公司 PK</a>
+                                <a href="/user-keyword-sentiment/" class="dropdown-item">關鍵詞情緒</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown: AI & 進階 -->
+                    <div class="relative group">
+                        <button class="nav-item flex items-center gap-1">
+                            AI 應用
+                            <svg class="w-4 h-4 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div class="absolute left-0 mt-2 w-48 rounded-xl shadow-lg glass opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-left scale-95 group-hover:scale-100 border border-dark-border">
+                            <div class="py-1">
+                                <a href="{% url 'app_dashboard:agent_chat_page' %}" class="dropdown-item text-purple-400 font-bold">⭐ Agentic AI 助理</a>
+                                <a href="{% url 'app_dashboard:llm_report' %}" class="dropdown-item">AI 分析報告</a>
+                                <a href="{% url 'app_dashboard:correlation_analysis' %}" class="dropdown-item">相關性分析</a>
+                                <a href="/technews-comment-sentiment/" class="dropdown-item">留言情緒分析</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown: 🏆 期末專題 -->
+                    <div class="relative group">
+                        <button class="nav-item flex items-center gap-1 text-pink-400 hover:text-pink-300 font-bold">
+                            🏆 期末專題
+                            <svg class="w-4 h-4 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div class="absolute left-0 mt-2 w-48 rounded-xl shadow-lg glass opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-left scale-95 group-hover:scale-100 border border-dark-border z-50">
+                            <div class="py-1">
+                                <a href="{% url 'app_dashboard:movie_analysis' %}" class="dropdown-item flex justify-between items-center">
+                                    <span>🎬 電影口碑分析</span>
+                                    <span class="bg-pink-500/20 text-pink-400 py-0.5 px-2 rounded-full text-[10px] font-bold border border-pink-500/30">New</span>
+                                </a>
+                                <a href="{% url 'app_dashboard:project_intro' %}" class="dropdown-item">📊 專案展示簡報</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown: 原始資料 -->
+                    <div class="relative group">
+                        <button class="nav-item flex items-center gap-1">
+                            原始資料庫
+                            <svg class="w-4 h-4 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div class="absolute right-0 mt-2 w-48 rounded-xl shadow-lg glass opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right scale-95 group-hover:scale-100 border border-dark-border">
+                            <div class="py-1">
+                                <a href="{% url 'app_dashboard:userkeyword_db' %}" class="dropdown-item">新聞庫檢索</a>
+                                <a href="{% url 'app_dashboard:db_keyword_rank' %}" class="dropdown-item">關鍵詞排行資料</a>
+                                <a href="{% url 'app_dashboard:db_person_rank' %}" class="dropdown-item">人物排行資料</a>
+                                <a href="{% url 'app_dashboard:db_keyword_relation' %}" class="dropdown-item">關聯資料</a>
+                                <a href="{% url 'app_dashboard:db_company_analysis' %}" class="dropdown-item">公司分析資料</a>
+                                <a href="{% url 'app_dashboard:db_sentiment_analysis' %}" class="dropdown-item">情緒分析資料</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="{% url 'app_dashboard:crawl_status' %}" class="ml-4 px-4 py-2 rounded-lg bg-brand-600/20 text-brand-400 border border-brand-500/30 hover:bg-brand-600/40 hover:border-brand-500 hover:text-white transition-all duration-300 flex items-center gap-2 text-sm font-medium shadow-[0_0_10px_rgba(59,130,246,0.2)]">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        排程管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full relative z-10">
+        <!-- Background decorative elements -->
+        <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+            <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-brand-900/30 blur-[120px]"></div>
+            <div class="absolute bottom-[10%] right-[-5%] w-[30%] h-[50%] rounded-full bg-indigo-900/20 blur-[100px]"></div>
+        </div>
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass border-t border-dark-border mt-auto">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 flex justify-center text-sm text-slate-500">
+            &copy; 2026 TechInsight 商業智慧分析平台. All rights reserved.
+        </div>
+    </footer>
+
+    <style type="text/tailwindcss">
+        @layer components {
+            .nav-item {
+                @apply px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors duration-200;
+            }
+            .nav-item.active {
+                @apply text-brand-400 bg-brand-900/30;
+            }
+            .dropdown-item {
+                @apply block px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-brand-600/30 transition-colors duration-150;
+            }
+            .card {
+                @apply glass rounded-2xl p-6 transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.4)] hover:border-slate-600;
+            }
+            .btn-primary {
+                @apply bg-brand-600 hover:bg-brand-500 text-white font-semibold py-2 px-6 rounded-xl transition-all duration-300 shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:shadow-[0_0_20px_rgba(59,130,246,0.6)] focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-dark-bg disabled:opacity-50 disabled:cursor-not-allowed;
+            }
+            .btn-secondary {
+                @apply bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 px-6 rounded-xl border border-slate-600 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-dark-bg;
+            }
+            .form-input {
+                @apply w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors duration-200;
+            }
+        }
+    </style>
+
+    {% block extra_js %}
+    {% endblock %}
+
+    <!-- Floating Agent Widget -->
+    <div id="floating-agent-widget" class="fixed bottom-6 right-6 z-[100] font-sans">
+        <!-- Chat Window -->
+        <div id="floating-chat-window" class="hidden flex-col bg-slate-900 border border-slate-700 shadow-[0_0_30px_rgba(139,92,246,0.3)] rounded-2xl w-[350px] sm:w-[400px] h-[500px] mb-4 overflow-hidden transition-all duration-300 origin-bottom-right transform scale-95 opacity-0">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-purple-900 to-slate-900 p-4 border-b border-slate-700 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-bold text-sm">TechInsight Agent</h3>
+                        <p class="text-purple-300 text-xs">隨時為您解答</p>
+                    </div>
+                </div>
+                <button id="floating-close-btn" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Messages -->
+            <div id="floating-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-900/90 text-sm">
+                <div class="flex items-start gap-2">
+                    <div class="w-8 h-8 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-2xl rounded-tl-none p-3 max-w-[85%] text-slate-200">
+                        您好！我是隨身 Agent，您可以隨時問我關於圖表數據或最新新聞的問題。
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <div class="p-3 bg-slate-900 border-t border-slate-700 shrink-0">
+                <form id="floating-chat-form" class="relative">
+                    <input type="text" id="floating-chat-input" class="w-full bg-slate-800 border-slate-700 text-white rounded-xl py-2 pl-3 pr-10 focus:border-purple-500 focus:ring-purple-500 focus:outline-none text-sm" placeholder="輸入問題...">
+                    <button type="submit" id="floating-chat-submit" class="absolute right-1 top-1 bottom-1 aspect-square bg-purple-600 hover:bg-purple-500 text-white rounded-lg flex items-center justify-center transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Toggle Button -->
+        <button id="floating-toggle-btn" class="w-14 h-14 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full shadow-[0_0_20px_rgba(139,92,246,0.5)] hover:shadow-[0_0_25px_rgba(139,92,246,0.8)] flex items-center justify-center text-white transition-all hover:scale-110 focus:outline-none ml-auto relative group">
+            <svg class="w-7 h-7 absolute transition-all duration-300 transform scale-100 rotate-0" id="icon-chat" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+            <svg class="w-7 h-7 absolute transition-all duration-300 transform scale-0 rotate-90" id="icon-close" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            
+            <!-- Tooltip -->
+            <div class="absolute right-full mr-4 bg-slate-800 text-white text-xs px-3 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                呼叫 AI 助理
+            </div>
+        </button>
+    </div>
+
+    <!-- Load Marked.js for rendering Agent markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const toggleBtn = document.getElementById('floating-toggle-btn');
+            const closeBtn = document.getElementById('floating-close-btn');
+            const chatWindow = document.getElementById('floating-chat-window');
+            const iconChat = document.getElementById('icon-chat');
+            const iconClose = document.getElementById('icon-close');
+            const chatForm = document.getElementById('floating-chat-form');
+            const chatInput = document.getElementById('floating-chat-input');
+            const chatMessages = document.getElementById('floating-chat-messages');
+            const chatSubmit = document.getElementById('floating-chat-submit');
+
+            let isOpen = false;
+            let isLoading = false;
+
+            const toggleChat = () => {
+                isOpen = !isOpen;
+                if (isOpen) {
+                    chatWindow.classList.remove('hidden');
+                    // Small delay to allow display:block to apply before animating opacity/transform
+                    setTimeout(() => {
+                        chatWindow.classList.remove('scale-95', 'opacity-0');
+                        chatWindow.classList.add('scale-100', 'opacity-100');
+                    }, 10);
+                    iconChat.classList.remove('scale-100', 'rotate-0');
+                    iconChat.classList.add('scale-0', 'rotate-90');
+                    iconClose.classList.remove('scale-0', 'rotate-90');
+                    iconClose.classList.add('scale-100', 'rotate-0');
+                    chatInput.focus();
+                } else {
+                    chatWindow.classList.remove('scale-100', 'opacity-100');
+                    chatWindow.classList.add('scale-95', 'opacity-0');
+                    iconClose.classList.remove('scale-100', 'rotate-0');
+                    iconClose.classList.add('scale-0', 'rotate-90');
+                    iconChat.classList.remove('scale-0', 'rotate-90');
+                    iconChat.classList.add('scale-100', 'rotate-0');
+                    setTimeout(() => {
+                        chatWindow.classList.add('hidden');
+                    }, 300);
+                }
+            };
+
+            toggleBtn.addEventListener('click', toggleChat);
+            closeBtn.addEventListener('click', toggleChat);
+
+            const appendMessage = (role, content) => {
+                const msgDiv = document.createElement('div');
+                msgDiv.className = role === 'user' 
+                    ? 'flex items-start gap-2 justify-end'
+                    : 'flex items-start gap-2';
+
+                let innerHTML = '';
+                if (role === 'user') {
+                    innerHTML = `
+                        <div class="bg-sky-600 rounded-2xl rounded-tr-none p-3 max-w-[85%] shadow-[0_0_10px_rgba(2,132,199,0.3)]">
+                            <p class="text-white whitespace-pre-wrap break-words">${content}</p>
+                        </div>
+                    `;
+                } else {
+                    const parsedContent = marked.parse(content || '');
+                    innerHTML = `
+                        <div class="w-8 h-8 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        </div>
+                        <div class="bg-slate-800/80 border border-slate-700/50 rounded-2xl rounded-tl-none p-3 max-w-[85%] prose prose-invert prose-p:text-slate-300 prose-a:text-sky-400 max-w-none text-sm leading-relaxed overflow-hidden break-words">
+                            ${parsedContent}
+                        </div>
+                    `;
+                }
+                msgDiv.innerHTML = innerHTML;
+                chatMessages.appendChild(msgDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            const appendLoading = () => {
+                const loadingDiv = document.createElement('div');
+                loadingDiv.id = 'floating-loading-indicator';
+                loadingDiv.className = 'flex items-start gap-2';
+                loadingDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                        <div class="animate-spin rounded-full h-3 w-3 border-2 border-purple-400 border-t-transparent"></div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-slate-700/50 rounded-2xl rounded-tl-none p-3">
+                        <div class="flex space-x-1">
+                            <div class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce"></div>
+                            <div class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            <div class="w-1.5 h-1.5 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+                        </div>
+                    </div>
+                `;
+                chatMessages.appendChild(loadingDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            const removeLoading = () => {
+                const loadingDiv = document.getElementById('floating-loading-indicator');
+                if (loadingDiv) loadingDiv.remove();
+            };
+
+            const getCookie = (name) => {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            };
+
+            chatForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const text = chatInput.value.trim();
+                if (!text || isLoading) return;
+
+                appendMessage('user', text);
+                chatInput.value = '';
+                isLoading = true;
+                chatSubmit.disabled = true;
+                chatInput.disabled = true;
+                appendLoading();
+
+                try {
+                    const response = await fetch('/agent-api/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: JSON.stringify({ message: text })
+                    });
+
+                    const data = await response.json();
+                    removeLoading();
+                    
+                    if (response.ok) {
+                        appendMessage('agent', data.reply);
+                    } else {
+                        appendMessage('agent', `**錯誤**：${data.error || '發生未知錯誤'}`);
+                    }
+                } catch (error) {
+                    removeLoading();
+                    appendMessage('agent', `**連線錯誤**：${error.message}`);
+                } finally {
+                    isLoading = false;
+                    chatSubmit.disabled = false;
+                    chatInput.disabled = false;
+                    chatInput.focus();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

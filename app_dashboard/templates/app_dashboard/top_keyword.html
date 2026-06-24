@@ -1,0 +1,170 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}熱門關鍵詞分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="top-keyword-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-brand-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2">各類新聞最熱門關鍵詞</h1>
+        <p class="text-slate-400">分析並視覺化目前新聞中最常被提及的重點關鍵詞，洞察產業關注焦點。</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Section (Left) -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card space-y-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-brand-600/10 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                    瀏覽與篩選
+                </h2>
+                
+                <form method="get" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">新聞類別</label>
+                        <select name="category" class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-brand-500 focus:ring-brand-500 appearance-none">
+                            {% for c in categories %}
+                                <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">顯示多少個熱門詞？</label>
+                        <input type="number" name="top_n" value="{{ top_n }}" min="1" max="50"
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white placeholder-slate-500 rounded-xl focus:border-brand-500 focus:ring-brand-500">
+                    </div>
+
+                    <button type="submit" class="w-full btn-primary flex justify-center items-center gap-2 mt-4">
+                        重新查詢
+                    </button>
+                </form>
+            </div>
+
+            <!-- List Section -->
+            <div class="card p-5 h-[400px] overflow-y-auto">
+                <h3 class="text-sm font-medium text-slate-400 mb-3 uppercase tracking-wider sticky top-0 bg-dark-card py-2 z-10 backdrop-blur-md">
+                    排行榜資料
+                </h3>
+                <div class="space-y-3">
+                    {% for word, count in top_keywords %}
+                    <div class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
+                        <span class="text-slate-200 font-medium">{{ word }}</span>
+                        <span class="text-brand-400 font-bold bg-brand-900/30 px-3 py-1 rounded-full text-sm">{{ count }} 次</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section (Right) -->
+        <div class="lg:col-span-8">
+            <div class="card h-full min-h-[500px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    熱門分佈圖
+                </h2>
+                
+                <div id="barChart" class="flex-grow w-full h-[450px]"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            // 從 Django Template 接收資料
+            const keywordsData = [
+                {% for word, count in top_keywords %}
+                    { name: "{{ word }}", value: {{ count }} },
+                {% endfor %}
+            ];
+            
+            const selectedCategory = "{{ selected_category }}";
+
+            const initChart = () => {
+                const dom = document.getElementById('barChart');
+                if (!dom) return;
+
+                const chart = echarts.init(dom, 'dark', { backgroundColor: 'transparent' });
+                window.addEventListener('resize', () => chart.resize());
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                        borderColor: '#3b82f6',
+                        textStyle: { color: '#f1f5f9' }
+                    },
+                    grid: {
+                        top: '10%', left: '3%', right: '4%', bottom: '5%', containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: keywordsData.map(d => d.name),
+                        axisLine: { lineStyle: { color: '#475569' } },
+                        axisLabel: { 
+                            color: '#94a3b8',
+                            interval: 0,
+                            rotate: keywordsData.length > 10 ? 30 : 0
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '提及次數',
+                        nameTextStyle: { color: '#94a3b8', padding: [0, 0, 0, 20] },
+                        splitLine: { lineStyle: { color: '#334155', type: 'dashed' } },
+                        axisLabel: { color: '#94a3b8' }
+                    },
+                    series: [
+                        {
+                            name: selectedCategory,
+                            type: 'bar',
+                            barWidth: '50%',
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#60a5fa' },
+                                    { offset: 1, color: '#2563eb' }
+                                ]),
+                                borderRadius: [4, 4, 0, 0]
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#93c5fd' },
+                                        { offset: 1, color: '#3b82f6' }
+                                    ])
+                                }
+                            },
+                            data: keywordsData.map(d => d.value)
+                        }
+                    ]
+                };
+
+                chart.setOption(option);
+            };
+
+            onMounted(() => {
+                // 等待 DOM 渲染後再初始化圖表
+                setTimeout(initChart, 50);
+            });
+
+            return {};
+        }
+    }).mount('#top-keyword-app');
+</script>
+{% endblock %}

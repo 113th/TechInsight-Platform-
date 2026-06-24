@@ -1,0 +1,696 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}期末專題展示 - TechInsight 輿情智庫{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ===== 動畫定義 ===== */
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInLeft {
+        from { opacity: 0; transform: translateX(-30px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+    }
+    @keyframes gradient-shift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    @keyframes pulse-glow {
+        0%, 100% { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+        50% { box-shadow: 0 0 40px rgba(139, 92, 246, 0.6); }
+    }
+    @keyframes count-up {
+        from { opacity: 0; transform: scale(0.5); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
+    .animate-fade-in-left { animation: fadeInLeft 0.6s ease-out forwards; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .animate-gradient { 
+        background-size: 200% 200%;
+        animation: gradient-shift 4s ease infinite;
+    }
+    .animate-pulse-glow { animation: pulse-glow 3s ease-in-out infinite; }
+    .animate-count-up { animation: count-up 0.5s ease-out forwards; }
+
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-200 { animation-delay: 0.2s; }
+    .delay-300 { animation-delay: 0.3s; }
+    .delay-400 { animation-delay: 0.4s; }
+    .delay-500 { animation-delay: 0.5s; }
+    .delay-600 { animation-delay: 0.6s; }
+    .delay-700 { animation-delay: 0.7s; }
+    .delay-800 { animation-delay: 0.8s; }
+
+    /* ===== 時間軸 ===== */
+    .timeline-line {
+        position: absolute;
+        left: 24px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #8b5cf6, #3b82f6, #06b6d4);
+    }
+    .timeline-dot {
+        position: absolute;
+        left: 16px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 3px solid;
+        background: #0f172a;
+        z-index: 1;
+    }
+
+    /* ===== 功能卡片 hover ===== */
+    .feature-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .feature-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(139, 92, 246, 0.5);
+    }
+
+    /* ===== 技術標籤 ===== */
+    .tech-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        border: 1px solid;
+        transition: all 0.2s;
+    }
+    .tech-tag:hover {
+        transform: scale(1.05);
+    }
+
+    /* ===== 數據卡片 ===== */
+    .stat-card {
+        position: relative;
+        overflow: hidden;
+    }
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        border-radius: 999px;
+    }
+
+    /* ===== 週次表格 ===== */
+    .week-table th {
+        background: rgba(30, 41, 59, 0.8);
+        color: #94a3b8;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 10px 16px;
+    }
+    .week-table td {
+        padding: 12px 16px;
+        border-top: 1px solid rgba(51, 65, 85, 0.5);
+        font-size: 0.875rem;
+    }
+    .week-table tr:hover td {
+        background: rgba(30, 41, 59, 0.5);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-12 max-w-6xl mx-auto pb-16">
+
+    <!-- ============================================================ -->
+    <!-- HERO SECTION                                                  -->
+    <!-- ============================================================ -->
+    <div class="relative bg-slate-900/60 rounded-3xl border border-purple-500/30 p-10 md:p-14 overflow-hidden backdrop-blur-xl shadow-2xl text-center animate-fade-in-up">
+        <!-- 背景裝飾 -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-gradient-to-b from-purple-500/10 to-transparent pointer-events-none"></div>
+        <div class="absolute -top-32 -right-32 w-80 h-80 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-32 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+            <!-- 課程與學期標籤 -->
+            <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 font-bold text-sm mb-4 shadow-inner">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+                </span>
+                114-2 商業智慧與巨量資料分析 ─ 期末專題報告
+            </div>
+            
+            <h1 class="text-4xl md:text-6xl font-black bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent mb-4 tracking-tight leading-tight animate-gradient">
+                TechInsight 輿情智庫
+            </h1>
+            <p class="text-2xl md:text-3xl text-slate-300 font-bold mb-6">
+                跨界 AI 分析與 Agentic AI 應用平台
+            </p>
+            
+            <p class="text-base md:text-lg text-slate-400 max-w-3xl mx-auto leading-relaxed font-medium mb-8">
+                以 <strong class="text-purple-300">Agentic AI</strong> 為技術核心，從「科技財經新聞」出發，延伸至「娛樂電影口碑」領域。<br>
+                整合<strong class="text-blue-300">自動爬蟲排程</strong>、<strong class="text-cyan-300">NLP 文本分析</strong>、<strong class="text-pink-300">LLM 報告生成</strong>與<strong class="text-yellow-300">RAG 語意搜尋</strong>，<br>
+                打造一站式全方位輿情分析儀表板。
+            </p>
+
+            <!-- 學生資訊 -->
+            <div class="flex flex-wrap justify-center gap-4 text-sm">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300">
+                    <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    學號：F114118133
+                </div>
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300">
+                    <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                    高雄科技大學
+                </div>
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/60 border border-slate-700/50 text-slate-300">
+                    <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    114 學年度 第二學期
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 數據概覽                                                      -->
+    <!-- ============================================================ -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 animate-fade-in-up delay-100" style="opacity:0">
+        <div class="stat-card bg-slate-900/50 rounded-2xl border border-slate-700/50 p-5 text-center backdrop-blur-xl" style="--stat-color: #8b5cf6;">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#8b5cf6,#a78bfa);border-radius:999px;"></div>
+            <div class="text-3xl font-black text-purple-400 mb-1 animate-count-up">20+</div>
+            <div class="text-xs text-slate-400 font-medium">頁面與功能</div>
+        </div>
+        <div class="stat-card bg-slate-900/50 rounded-2xl border border-slate-700/50 p-5 text-center backdrop-blur-xl">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:999px;"></div>
+            <div class="text-3xl font-black text-blue-400 mb-1 animate-count-up">8</div>
+            <div class="text-xs text-slate-400 font-medium">AI 工具函式</div>
+        </div>
+        <div class="stat-card bg-slate-900/50 rounded-2xl border border-slate-700/50 p-5 text-center backdrop-blur-xl">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#ec4899,#f472b6);border-radius:999px;"></div>
+            <div class="text-3xl font-black text-pink-400 mb-1 animate-count-up">6</div>
+            <div class="text-xs text-slate-400 font-medium">類新聞分類</div>
+        </div>
+        <div class="stat-card bg-slate-900/50 rounded-2xl border border-slate-700/50 p-5 text-center backdrop-blur-xl">
+            <div style="position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#06b6d4,#22d3ee);border-radius:999px;"></div>
+            <div class="text-3xl font-black text-cyan-400 mb-1 animate-count-up">1700+</div>
+            <div class="text-xs text-slate-400 font-medium">行後端程式碼</div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 專案動機 + 系統架構                                            -->
+    <!-- ============================================================ -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 animate-fade-in-up delay-200" style="opacity:0">
+        <!-- 專案動機 -->
+        <div class="bg-slate-900/40 rounded-3xl border border-slate-700/50 p-8 backdrop-blur-xl shadow-xl transition-all hover:bg-slate-800/40 hover:border-blue-500/30">
+            <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                </div>
+                專案動機 Why This Project?
+            </h2>
+            <ul class="space-y-4 text-slate-300 font-medium">
+                <li class="flex items-start gap-3">
+                    <span class="text-blue-400 mt-1 text-lg">①</span>
+                    <p>現代資訊爆炸，企業與投資人需要能<strong class="text-blue-300">「主動摘要重點」</strong>的智能系統，而非單純查看圖表。我們希望做到<strong class="text-blue-300">「問一句話，就能取得分析報告」</strong>。</p>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="text-blue-400 mt-1 text-lg">②</span>
+                    <p>課堂上每一週的作業分別實作獨立功能（爬蟲、文字分析、圖表等），我們希望將這些功能<strong class="text-blue-300">「串接整合」成一個完整的商業應用</strong>，讓資料從爬取 → 分析 → 視覺化 → AI 對話全部打通。</p>
+                </li>
+                <li class="flex items-start gap-3">
+                    <span class="text-blue-400 mt-1 text-lg">③</span>
+                    <p>跳脫框架：將財經新聞的分析技術<strong class="text-blue-300">複製到「娛樂電影口碑分析」</strong>，證明 Agentic AI 架構具備跨領域的通用性與可擴展性。</p>
+                </li>
+            </ul>
+        </div>
+
+        <!-- 系統架構 -->
+        <div class="bg-slate-900/40 rounded-3xl border border-slate-700/50 p-8 backdrop-blur-xl shadow-xl transition-all hover:bg-slate-800/40 hover:border-pink-500/30">
+            <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-pink-500/20 flex items-center justify-center text-pink-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                </div>
+                系統架構 Architecture
+            </h2>
+            <div class="space-y-4">
+                <!-- 資料層 -->
+                <div class="flex items-start gap-4 bg-slate-800/50 p-4 rounded-2xl border border-slate-700/30">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white shadow-lg shrink-0">01</div>
+                    <div>
+                        <h3 class="text-white font-bold text-lg">資料層 Data Layer</h3>
+                        <p class="text-slate-400 text-sm mt-1">APScheduler 自動排程爬蟲（每日凌晨 3:00 抓取 TechNews）、SQLite 資料庫儲存新聞、關鍵字、人物、情緒分析結果與電影評論</p>
+                    </div>
+                </div>
+                <!-- 核心層 -->
+                <div class="flex items-start gap-4 bg-slate-800/50 p-4 rounded-2xl border border-slate-700/30">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shrink-0">02</div>
+                    <div>
+                        <h3 class="text-white font-bold text-lg">核心層 Intelligence Layer</h3>
+                        <p class="text-slate-400 text-sm mt-1">Django Web Framework + Gemini 2.5 Flash API（LLM 報告生成、情緒分析、Agentic AI 對話 + Native Function Calling）</p>
+                    </div>
+                </div>
+                <!-- 向量搜尋層 -->
+                <div class="flex items-start gap-4 bg-slate-800/50 p-4 rounded-2xl border border-slate-700/30">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center font-bold text-white shadow-lg shrink-0">03</div>
+                    <div>
+                        <h3 class="text-white font-bold text-lg">語意搜尋層 RAG Layer</h3>
+                        <p class="text-slate-400 text-sm mt-1">Gemini Embedding API 向量化新聞分塊，Cosine Similarity 語意比對，實現「用自然語言找相關新聞」</p>
+                    </div>
+                </div>
+                <!-- 展示層 -->
+                <div class="flex items-start gap-4 bg-slate-800/50 p-4 rounded-2xl border border-slate-700/30">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center font-bold text-white shadow-lg shrink-0">04</div>
+                    <div>
+                        <h3 class="text-white font-bold text-lg">展示層 Presentation Layer</h3>
+                        <p class="text-slate-400 text-sm mt-1">Tailwind CSS + ECharts / Chart.js 視覺化圖表 + Vue.js（AI 聊天室即時互動）+ Marked.js（Markdown 渲染）</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 技術棧一覽                                                    -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-300" style="opacity:0">
+        <h2 class="text-2xl font-bold text-white mb-6 text-center">🛠️ 技術棧 Technology Stack</h2>
+        <div class="flex flex-wrap justify-center gap-3">
+            <span class="tech-tag bg-green-500/10 text-green-400 border-green-500/30">🐍 Python / Django</span>
+            <span class="tech-tag bg-yellow-500/10 text-yellow-400 border-yellow-500/30">⚡ JavaScript</span>
+            <span class="tech-tag bg-cyan-500/10 text-cyan-400 border-cyan-500/30">🎨 Tailwind CSS</span>
+            <span class="tech-tag bg-green-500/10 text-green-300 border-green-500/30">🟩 Vue.js 3</span>
+            <span class="tech-tag bg-blue-500/10 text-blue-400 border-blue-500/30">📊 ECharts / Chart.js</span>
+            <span class="tech-tag bg-purple-500/10 text-purple-400 border-purple-500/30">🤖 Gemini 2.5 Flash</span>
+            <span class="tech-tag bg-indigo-500/10 text-indigo-400 border-indigo-500/30">🧠 Gemini Embedding</span>
+            <span class="tech-tag bg-pink-500/10 text-pink-400 border-pink-500/30">🔗 RAG 語意搜尋</span>
+            <span class="tech-tag bg-orange-500/10 text-orange-400 border-orange-500/30">⏰ APScheduler</span>
+            <span class="tech-tag bg-sky-500/10 text-sky-400 border-sky-500/30">🗃️ SQLite</span>
+            <span class="tech-tag bg-red-500/10 text-red-400 border-red-500/30">📰 BeautifulSoup</span>
+            <span class="tech-tag bg-teal-500/10 text-teal-400 border-teal-500/30">🔍 DuckDuckGo API</span>
+            <span class="tech-tag bg-lime-500/10 text-lime-400 border-lime-500/30">🀄 Jieba 斷詞</span>
+            <span class="tech-tag bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/30">📈 SciPy / NumPy</span>
+            <span class="tech-tag bg-amber-500/10 text-amber-400 border-amber-500/30">🐼 Pandas</span>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 全部功能一覽表                                                -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-300" style="opacity:0">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black text-white mb-2">📋 完整功能清單</h2>
+            <p class="text-slate-400">依照課程週次，從基礎到進階的所有功能</p>
+            <div class="w-24 h-1 bg-gradient-to-r from-purple-500 to-pink-500 mx-auto rounded-full mt-4"></div>
+        </div>
+
+        <div class="bg-slate-900/40 rounded-3xl border border-slate-700/50 overflow-hidden backdrop-blur-xl shadow-xl">
+            <div class="overflow-x-auto">
+                <table class="w-full week-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left rounded-tl-xl w-20">週次</th>
+                            <th class="text-left">功能名稱</th>
+                            <th class="text-left">說明</th>
+                            <th class="text-center rounded-tr-xl w-28">前往</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- W11 -->
+                        <tr>
+                            <td><span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-blue-500/20 text-blue-400 font-bold text-sm">W11</span></td>
+                            <td class="text-white font-semibold">熱門關鍵詞排行</td>
+                            <td class="text-slate-400">對 14 天內 TechNews 新聞進行 NLP 斷詞，統計各分類下出現頻率最高的關鍵字，支援 Top N 篩選</td>
+                            <td class="text-center"><a href="/top-keyword/" class="text-blue-400 hover:text-blue-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td class="text-white font-semibold">熱門人物排行</td>
+                            <td class="text-slate-400">利用 NER（命名實體辨識）從新聞內文中抽取人名，統計各分類下最常被提及的人物</td>
+                            <td class="text-center"><a href="/top-person/" class="text-blue-400 hover:text-blue-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td class="text-white font-semibold">使用者自訂關鍵字查詢</td>
+                            <td class="text-slate-400">使用者輸入自己想查的關鍵字（支援 AND / OR 邏輯），即時統計該關鍵字在各分類的出現頻率與時間趨勢折線圖</td>
+                            <td class="text-center"><a href="/user-keyword/" class="text-blue-400 hover:text-blue-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td class="text-white font-semibold">關鍵字關聯分析</td>
+                            <td class="text-slate-400">查詢某關鍵字的共現關聯詞、文字雲視覺化、同段落比對，搭配相關新聞連結</td>
+                            <td class="text-center"><a href="/keyword-relation/" class="text-blue-400 hover:text-blue-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <!-- W12 -->
+                        <tr class="bg-slate-800/20">
+                            <td><span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-green-500/20 text-green-400 font-bold text-sm">W12</span></td>
+                            <td class="text-white font-semibold">公司聲量分析（期中）</td>
+                            <td class="text-slate-400">輸入公司名稱（如台積電 NVIDIA Google），即時統計每家公司被報導的篇數、聲量次數、分類分佈雷達圖與時間趨勢</td>
+                            <td class="text-center"><a href="/midterm-analysis/" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr class="bg-slate-800/20">
+                            <td></td>
+                            <td class="text-white font-semibold">公司 PK 對決</td>
+                            <td class="text-slate-400">同時比較多家公司（台積電 vs 聯發科 vs 鴻海）的聲量、情緒正負面佔比、各分類聲量柱狀圖，附公司 Logo</td>
+                            <td class="text-center"><a href="/company-pk/" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr class="bg-slate-800/20">
+                            <td></td>
+                            <td class="text-white font-semibold">關鍵字情緒分析</td>
+                            <td class="text-slate-400">對指定關鍵字的相關文章進行情緒判斷（正面/負面/中立），產生情緒圓餅圖與每日情緒趨勢堆疊圖</td>
+                            <td class="text-center"><a href="/user-keyword-sentiment/" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr class="bg-slate-800/20">
+                            <td></td>
+                            <td class="text-white font-semibold">資料庫寫入與查詢</td>
+                            <td class="text-slate-400">將分析結果（關鍵字排行、人物排行、關聯、公司、情緒）持久化存入 SQLite，提供 5 張資料表的瀏覽介面</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:userkeyword_db' %}" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr class="bg-slate-800/20">
+                            <td></td>
+                            <td class="text-white font-semibold">LLM AI 分析報告</td>
+                            <td class="text-slate-400">輸入關鍵字後，系統自動彙整該關鍵字的分類統計、情緒分佈，再交由 Gemini 2.5 Flash 撰寫一份「學生報告風格」的完整分析報告</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:llm_report' %}" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr class="bg-slate-800/20">
+                            <td></td>
+                            <td class="text-white font-semibold">雙關鍵字相關性分析</td>
+                            <td class="text-slate-400">輸入兩組關鍵字，計算每日聲量的 Pearson 相關係數，判斷兩個議題是否具有正/負相關，繪製雙軸折線圖</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:correlation_analysis' %}" class="text-green-400 hover:text-green-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <!-- W13 -->
+                        <tr>
+                            <td><span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-purple-500/20 text-purple-400 font-bold text-sm">W13</span></td>
+                            <td class="text-white font-semibold">自動爬蟲排程系統</td>
+                            <td class="text-slate-400">使用 APScheduler 排程引擎，每天凌晨 3:00 自動爬取 TechNews 最新新聞；支援從網頁前端手動觸發爬取、檢視歷次執行紀錄與狀態</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:crawl_status' %}" class="text-purple-400 hover:text-purple-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td class="text-white font-semibold">AI 留言情緒推估</td>
+                            <td class="text-slate-400">針對爬取到的新聞，使用 Gemini AI 即時分析：① 新聞本身情緒（正/負/中立分數）② 推估網友看到後的 6 種情緒反應（打氣、開心、五味雜陳、傻眼、生氣、悲傷），附 AI 短評</td>
+                            <td class="text-center"><a href="/technews-comment-sentiment/" class="text-purple-400 hover:text-purple-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <!-- W14 -->
+                        <tr class="bg-slate-800/20">
+                            <td><span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 font-bold text-sm">W14</span></td>
+                            <td class="text-white font-semibold">⭐ Agentic AI 聊天室</td>
+                            <td class="text-slate-400">實作 Gemini Native Function Calling。使用者在聊天室提問，AI 會<strong class="text-amber-300">自動判斷</strong>是否需要呼叫 8 個工具函式（熱門關鍵字、熱門人物、最新文章、上網搜尋、財經 RAG 搜尋、新聞分類列表、股價計算、電影評論 RAG）來回答問題</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:agent_chat_page' %}" class="text-amber-400 hover:text-amber-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                        <!-- W18 期末 -->
+                        <tr>
+                            <td><span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-pink-500/20 text-pink-400 font-bold text-sm animate-pulse-glow">W18</span></td>
+                            <td class="text-white font-semibold">🎬 電影口碑落差分析 <span class="ml-2 bg-pink-500/20 text-pink-400 py-0.5 px-2 rounded-full text-[10px] font-bold border border-pink-500/30">期末專題</span></td>
+                            <td class="text-slate-400">分析電影在 PTT 電影版（影迷觀點）vs PTT 八卦版（大眾觀點）的評價差異：星級分佈對比、每日/每週聲量趨勢、情緒佔比圓餅圖、Jieba 斷詞關鍵字長條圖、文字雲、共現分析泡泡圖，並可一鍵呼叫 Gemini AI 產出綜合評價報告</td>
+                            <td class="text-center"><a href="{% url 'app_dashboard:movie_analysis' %}" class="text-pink-400 hover:text-pink-300 text-sm font-bold">→ 前往</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 三大核心亮點 DEEP DIVE                                        -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-400" style="opacity:0">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black text-white mb-2">⚡ 三大核心亮點 Deep Dive</h2>
+            <p class="text-slate-400">本次期末專案最具技術深度的三大功能</p>
+            <div class="w-24 h-1 bg-gradient-to-r from-purple-500 to-pink-500 mx-auto rounded-full mt-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Highlight 1: Agentic AI -->
+            <div class="feature-card bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-8 border border-slate-700 shadow-xl group relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all duration-500"></div>
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white mb-6 shadow-lg shadow-purple-500/30 animate-float">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">Agentic AI 聊天室</h3>
+                <p class="text-slate-400 leading-relaxed text-sm mb-4">
+                    不只是對話框！我們使用 Gemini 的 <strong class="text-purple-300">Native Function Calling</strong> 技術，讓 AI 能<strong class="text-purple-300">自主判斷</strong>是否需要呼叫工具。
+                </p>
+                <div class="text-xs text-slate-500 space-y-1">
+                    <p>🔧 可用工具包含：</p>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">關鍵字查詢</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">人物查詢</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">最新文章</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">上網搜尋</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">RAG 語意搜尋</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">股價計算</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">電影評論</span>
+                        <span class="px-2 py-0.5 bg-purple-500/10 text-purple-400 rounded text-[10px]">新聞分類</span>
+                    </div>
+                </div>
+                <a href="{% url 'app_dashboard:agent_chat_page' %}" class="inline-block mt-5 text-xs font-bold text-purple-400 hover:text-purple-300 uppercase tracking-wider">
+                    前往體驗 →
+                </a>
+            </div>
+
+            <!-- Highlight 2: 情緒分析 -->
+            <div class="feature-card bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-8 border border-slate-700 shadow-xl group relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-pink-500/10 rounded-full blur-2xl group-hover:bg-pink-500/20 transition-all duration-500"></div>
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white mb-6 shadow-lg shadow-pink-500/30 animate-float" style="animation-delay:0.5s">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"></path></svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">AI 留言情緒推估</h3>
+                <p class="text-slate-400 leading-relaxed text-sm mb-4">
+                    因為 TechNews 沒有穩定可爬的留言區，我們獨創了<strong class="text-pink-300">「AI 推估模式」</strong>：根據新聞內容，讓 Gemini 推估網友可能的 6 種情緒反應。
+                </p>
+                <div class="text-xs text-slate-500 space-y-1">
+                    <p>😊 推估的 6 種情緒反應：</p>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        <span class="px-2 py-0.5 bg-green-500/10 text-green-400 rounded text-[10px]">💪 打氣</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">😄 開心</span>
+                        <span class="px-2 py-0.5 bg-orange-500/10 text-orange-400 rounded text-[10px]">🤔 五味雜陳</span>
+                        <span class="px-2 py-0.5 bg-slate-500/10 text-slate-400 rounded text-[10px]">😳 傻眼</span>
+                        <span class="px-2 py-0.5 bg-red-500/10 text-red-400 rounded text-[10px]">😡 生氣</span>
+                        <span class="px-2 py-0.5 bg-blue-500/10 text-blue-400 rounded text-[10px]">😢 悲傷</span>
+                    </div>
+                </div>
+                <a href="/technews-comment-sentiment/" class="inline-block mt-5 text-xs font-bold text-pink-400 hover:text-pink-300 uppercase tracking-wider">
+                    前往體驗 →
+                </a>
+            </div>
+
+            <!-- Highlight 3: 電影口碑 -->
+            <div class="feature-card bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-8 border border-slate-700 shadow-xl group relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-yellow-500/10 rounded-full blur-2xl group-hover:bg-yellow-500/20 transition-all duration-500"></div>
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center text-white mb-6 shadow-lg shadow-yellow-500/30 animate-float" style="animation-delay:1s">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path></svg>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-3">🎬 電影口碑落差分析</h3>
+                <p class="text-slate-400 leading-relaxed text-sm mb-4">
+                    期末專題亮點！分析電影在<strong class="text-yellow-300">PTT 電影版 vs 八卦版</strong>的評價差異：同一部電影，影迷與大眾觀點究竟差多少？
+                </p>
+                <div class="text-xs text-slate-500 space-y-1">
+                    <p>📊 內含 7 種視覺化圖表：</p>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">星級對比</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">聲量趨勢</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">情緒佔比</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">關鍵字統計</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">文字雲</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">共現分析</span>
+                        <span class="px-2 py-0.5 bg-yellow-500/10 text-yellow-400 rounded text-[10px]">週聲量對比</span>
+                    </div>
+                </div>
+                <a href="{% url 'app_dashboard:movie_analysis' %}" class="inline-block mt-5 text-xs font-bold text-yellow-400 hover:text-yellow-300 uppercase tracking-wider">
+                    前往體驗 →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Agentic AI 運作流程圖                                         -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-500" style="opacity:0">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black text-white mb-2">🧠 Agentic AI 運作流程</h2>
+            <p class="text-slate-400">使用者提問後，AI 自動決定要呼叫哪些工具</p>
+            <div class="w-24 h-1 bg-gradient-to-r from-purple-500 to-indigo-500 mx-auto rounded-full mt-4"></div>
+        </div>
+
+        <div class="bg-slate-900/40 rounded-3xl border border-slate-700/50 p-8 backdrop-blur-xl shadow-xl">
+            <div class="flex flex-col md:flex-row items-stretch gap-4">
+                <!-- Step 1 -->
+                <div class="flex-1 bg-slate-800/50 rounded-2xl p-5 border border-slate-700/40 text-center relative">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white font-bold mx-auto mb-3 shadow-lg">1</div>
+                    <h4 class="text-white font-bold mb-2">使用者提問</h4>
+                    <p class="text-slate-400 text-xs leading-relaxed">「最近半導體有什麼熱門話題？」</p>
+                    <div class="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 text-purple-400 text-2xl">→</div>
+                </div>
+                <!-- Step 2 -->
+                <div class="flex-1 bg-slate-800/50 rounded-2xl p-5 border border-purple-500/30 text-center relative">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white font-bold mx-auto mb-3 shadow-lg shadow-purple-500/20">2</div>
+                    <h4 class="text-white font-bold mb-2">Gemini 分析意圖</h4>
+                    <p class="text-slate-400 text-xs leading-relaxed">AI 判斷問題意圖，決定需要呼叫 <code class="text-purple-300 bg-purple-500/10 px-1 rounded">get_top_keywords</code></p>
+                    <div class="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 text-purple-400 text-2xl">→</div>
+                </div>
+                <!-- Step 3 -->
+                <div class="flex-1 bg-slate-800/50 rounded-2xl p-5 border border-slate-700/40 text-center relative">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold mx-auto mb-3 shadow-lg">3</div>
+                    <h4 class="text-white font-bold mb-2">自動執行工具</h4>
+                    <p class="text-slate-400 text-xs leading-relaxed">系統自動查詢資料庫，回傳 Top 5 熱門關鍵字</p>
+                    <div class="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 text-purple-400 text-2xl">→</div>
+                </div>
+                <!-- Step 4 -->
+                <div class="flex-1 bg-slate-800/50 rounded-2xl p-5 border border-green-500/30 text-center">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-bold mx-auto mb-3 shadow-lg">4</div>
+                    <h4 class="text-white font-bold mb-2">生成回覆</h4>
+                    <p class="text-slate-400 text-xs leading-relaxed">AI 結合工具資料，輸出有數據佐證的 Markdown 回答</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 學習成果與技術成長                                              -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-600" style="opacity:0">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black text-white mb-2">🎓 學習成果與技術成長</h2>
+            <p class="text-slate-400">整學期的學習歷程與收穫</p>
+            <div class="w-24 h-1 bg-gradient-to-r from-cyan-500 to-green-500 mx-auto rounded-full mt-4"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-slate-900/40 rounded-2xl border border-slate-700/50 p-6 backdrop-blur-xl">
+                <h3 class="text-lg font-bold text-cyan-400 mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">📚</span>
+                    資料工程技術
+                </h3>
+                <ul class="space-y-2 text-slate-300 text-sm">
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">✓</span>使用 BeautifulSoup 實作網路爬蟲，結合 APScheduler 做到每日自動爬取</li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">✓</span>使用 Pandas 進行大量資料清洗、統計分析與特徵工程</li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">✓</span>使用 Django ORM 將分析結果寫入 SQLite 資料庫，設計合理的資料表結構</li>
+                    <li class="flex items-start gap-2"><span class="text-cyan-400 mt-0.5">✓</span>使用 Jieba 中文斷詞處理新聞文本，過濾停用詞後進行關鍵字分析</li>
+                </ul>
+            </div>
+            <div class="bg-slate-900/40 rounded-2xl border border-slate-700/50 p-6 backdrop-blur-xl">
+                <h3 class="text-lg font-bold text-purple-400 mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">🤖</span>
+                    AI 與 LLM 應用
+                </h3>
+                <ul class="space-y-2 text-slate-300 text-sm">
+                    <li class="flex items-start gap-2"><span class="text-purple-400 mt-0.5">✓</span>串接 Gemini API，實現自動化報告生成與文本情緒分析</li>
+                    <li class="flex items-start gap-2"><span class="text-purple-400 mt-0.5">✓</span>實作 Agentic AI：Gemini Native Function Calling 讓 AI 自主呼叫工具</li>
+                    <li class="flex items-start gap-2"><span class="text-purple-400 mt-0.5">✓</span>使用 Gemini Embedding API 實作 RAG 語意搜尋（向量化 + Cosine Similarity）</li>
+                    <li class="flex items-start gap-2"><span class="text-purple-400 mt-0.5">✓</span>設計 Prompt Engineering，讓 AI 回傳結構化 JSON 用於資料更新</li>
+                </ul>
+            </div>
+            <div class="bg-slate-900/40 rounded-2xl border border-slate-700/50 p-6 backdrop-blur-xl">
+                <h3 class="text-lg font-bold text-pink-400 mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center">🎨</span>
+                    前端與視覺化
+                </h3>
+                <ul class="space-y-2 text-slate-300 text-sm">
+                    <li class="flex items-start gap-2"><span class="text-pink-400 mt-0.5">✓</span>使用 Tailwind CSS 打造深色主題 Glassmorphism 風格 Dashboard 介面</li>
+                    <li class="flex items-start gap-2"><span class="text-pink-400 mt-0.5">✓</span>ECharts / Chart.js 繪製多種互動式圖表（長條圖、折線圖、圓餅圖、雷達圖、文字雲）</li>
+                    <li class="flex items-start gap-2"><span class="text-pink-400 mt-0.5">✓</span>Vue.js 3 實作即時聊天介面，搭配 Marked.js 渲染 Markdown 回覆</li>
+                    <li class="flex items-start gap-2"><span class="text-pink-400 mt-0.5">✓</span>響應式設計，支援桌面與行動裝置瀏覽</li>
+                </ul>
+            </div>
+            <div class="bg-slate-900/40 rounded-2xl border border-slate-700/50 p-6 backdrop-blur-xl">
+                <h3 class="text-lg font-bold text-green-400 mb-4 flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">📈</span>
+                    商業分析思維
+                </h3>
+                <ul class="space-y-2 text-slate-300 text-sm">
+                    <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span>學會從原始新聞中萃取洞察：哪些公司最受關注、哪些議題正在升溫</li>
+                    <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span>理解相關性分析（Pearson Correlation）在商業情報中的應用</li>
+                    <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span>跨領域驗證：將財經新聞分析技術成功移植到娛樂電影口碑分析</li>
+                    <li class="flex items-start gap-2"><span class="text-green-400 mt-0.5">✓</span>體驗完整的產品開發流程：需求分析 → 資料收集 → 後端開發 → 前端設計 → 部署</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 未來展望                                                      -->
+    <!-- ============================================================ -->
+    <div class="animate-fade-in-up delay-700" style="opacity:0">
+        <div class="bg-gradient-to-br from-slate-900/80 to-purple-900/20 rounded-3xl border border-purple-500/20 p-8 backdrop-blur-xl shadow-xl">
+            <h2 class="text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                </div>
+                🔮 未來展望 Future Work
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-800/40 rounded-xl p-4 border border-slate-700/30">
+                    <h4 class="text-purple-300 font-bold mb-2">多輪對話記憶</h4>
+                    <p class="text-slate-400 text-sm">讓 Agentic AI 支援 Session 記憶，實現多輪對話的上下文理解</p>
+                </div>
+                <div class="bg-slate-800/40 rounded-xl p-4 border border-slate-700/30">
+                    <h4 class="text-blue-300 font-bold mb-2">即時爬蟲 + 通知</h4>
+                    <p class="text-slate-400 text-sm">當特定關鍵字聲量突增時，自動推送 LINE / Email 警報通知</p>
+                </div>
+                <div class="bg-slate-800/40 rounded-xl p-4 border border-slate-700/30">
+                    <h4 class="text-pink-300 font-bold mb-2">更多領域擴展</h4>
+                    <p class="text-slate-400 text-sm">將分析框架擴展到更多領域（如：股票論壇、社群媒體、政治新聞）</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- Footer CTA                                                    -->
+    <!-- ============================================================ -->
+    <div class="text-center pt-4 animate-fade-in-up delay-800" style="opacity:0">
+        <div class="flex flex-wrap justify-center gap-4">
+            <a href="/" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1">
+                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                返回首頁
+            </a>
+            <a href="{% url 'app_dashboard:movie_analysis' %}" class="inline-flex items-center gap-2 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"></path></svg>
+                🎬 前往電影口碑分析
+            </a>
+            <a href="{% url 'app_dashboard:agent_chat_page' %}" class="inline-flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-8 py-4 rounded-2xl font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                ⭐ 體驗 AI 聊天室
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<!-- 動畫觸發：使用 IntersectionObserver 讓元素滾動到可見區域時才播放動畫 -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.animate-fade-in-up, .animate-fade-in-left').forEach(el => {
+        if (el.style.opacity === '0') {
+            observer.observe(el);
+        }
+    });
+});
+</script>
+{% endblock %}

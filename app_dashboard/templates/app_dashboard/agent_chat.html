@@ -1,0 +1,205 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}TechInsight Agent - 智能輿情助理{% endblock %}
+
+{% block content %}
+<div id="agent-app" class="h-[80vh] flex flex-col space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-6 rounded-3xl relative overflow-hidden shrink-0">
+        <div
+            class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-purple-500/20 blur-[80px] rounded-full pointer-events-none">
+        </div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z">
+                </path>
+            </svg>
+            TechInsight Agent
+        </h1>
+        <p class="text-slate-400">我是您的專屬科技與娛樂輿情分析助理。我能自主呼叫資料庫工具、上網查最新資料，為您整合解答！</p>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="flex-1 card flex flex-col min-h-0 relative p-0 border border-slate-700/50">
+
+        <!-- Messages -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 overscroll-contain" id="chat-messages" ref="messagesContainer">
+
+            <!-- Welcome Message -->
+            <div class="flex items-start gap-4">
+                <div
+                    class="w-10 h-10 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                    <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl rounded-tl-none p-4 max-w-[85%]">
+                    <p class="text-slate-200">您好！我是 TechInsight Agent。您可以問我例如：</p>
+                    <ul class="list-disc list-inside text-slate-400 mt-2 space-y-1 text-sm">
+                        <li>「幫我分析目前科技類最熱門的 3 個人物是誰？」</li>
+                        <li>「請上網搜尋任天堂 Switch 2 最新的傳聞。」</li>
+                        <li class="text-purple-400">「請從財經資料庫幫我搜尋台積電的近期重大公告」</li>
+                        <li class="text-purple-400">「幫我列出資料庫中『IC設計』類別的新聞」</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Dynamic Messages -->
+            <template v-for="(msg, index) in messages" :key="index">
+                <!-- User Message -->
+                <div v-if="msg.role === 'user'" class="flex items-start gap-4 justify-end">
+                    <div
+                        class="bg-sky-600 rounded-2xl rounded-tr-none p-4 max-w-[85%] shadow-[0_0_15px_rgba(2,132,199,0.3)]">
+                        <p class="text-white whitespace-pre-wrap break-words" v-text="msg.content"></p>
+                    </div>
+                    <div
+                        class="w-10 h-10 rounded-full bg-sky-900/50 border border-sky-500/30 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Agent Message -->
+                <div v-else class="flex items-start gap-4">
+                    <div
+                        class="w-10 h-10 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </div>
+                    <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl rounded-tl-none p-4 max-w-[85%] prose prose-invert prose-p:text-slate-300 prose-a:text-sky-400 max-w-none break-words"
+                        v-html="renderMarkdown(msg.content)">
+                    </div>
+                </div>
+            </template>
+
+            <!-- Loading Indicator -->
+            <div v-if="loading" class="flex items-start gap-4">
+                <div
+                    class="w-10 h-10 rounded-full bg-purple-600/20 border border-purple-500/30 flex items-center justify-center shrink-0">
+                    <div class="animate-spin rounded-full h-4 w-4 border-2 border-purple-400 border-t-transparent">
+                    </div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/50 rounded-2xl rounded-tl-none p-4">
+                    <div class="flex space-x-2">
+                        <div class="w-2 h-2 bg-slate-500 rounded-full animate-bounce"></div>
+                        <div class="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 0.2s">
+                        </div>
+                        <div class="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 0.4s">
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2">Agent 正在思考與呼叫工具中...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-slate-900 border-t border-slate-700/50">
+            <form @submit.prevent="sendMessage" class="relative">
+                <input type="text" v-model="inputText" :disabled="loading"
+                    class="form-input w-full bg-slate-800 border-slate-700 text-white rounded-xl py-3 pl-4 pr-12 focus:border-purple-500 focus:ring-purple-500 disabled:opacity-50"
+                    placeholder="輸入您的問題，讓 Agent 幫您解答...">
+                <button type="submit" :disabled="!inputText.trim() || loading"
+                    class="absolute right-2 top-2 bottom-2 aspect-square bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 disabled:text-slate-500 text-white rounded-lg flex items-center justify-center transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] {
+        display: none;
+    }
+</style>
+
+<!-- Add Marked.js for markdown rendering -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<script type="module">
+    import { createApp, ref, nextTick } from 'vue';
+
+    createApp({
+        setup() {
+            const inputText = ref('');
+            const messages = ref([]);
+            const loading = ref(false);
+            const messagesContainer = ref(null);
+
+            const getCookie = (name) => {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const scrollToBottom = () => {
+                nextTick(() => {
+                    if (messagesContainer.value) {
+                        messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight;
+                    }
+                });
+            }
+
+            const renderMarkdown = (text) => {
+                return marked.parse(text || '');
+            }
+
+            const sendMessage = async () => {
+                const text = inputText.value.trim();
+                if (!text || loading.value) return;
+
+                messages.value.push({ role: 'user', content: text });
+                inputText.value = '';
+                loading.value = true;
+                scrollToBottom();
+
+                try {
+                    const response = await fetch('/agent-api/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCookie('csrftoken')
+                        },
+                        body: JSON.stringify({ message: text })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        messages.value.push({ role: 'agent', content: data.reply });
+                    } else {
+                        messages.value.push({ role: 'agent', content: `**錯誤**：${data.error || '發生未知錯誤'}` });
+                    }
+                } catch (error) {
+                    messages.value.push({ role: 'agent', content: `**連線錯誤**：${error.message}` });
+                } finally {
+                    loading.value = false;
+                    scrollToBottom();
+                }
+            };
+
+            return {
+                inputText, messages, loading, messagesContainer, sendMessage, renderMarkdown
+            };
+        }
+    }).mount('#agent-app');
+</script>
+{% endblock %}

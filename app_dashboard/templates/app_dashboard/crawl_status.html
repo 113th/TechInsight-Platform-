@@ -1,0 +1,224 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}爬取狀態管理 - TechInsight{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-brand-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <div class="relative z-10">
+            <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+                <svg class="w-8 h-8 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+                每日自動爬取管理
+            </h1>
+            <p class="text-slate-400">監控排程系統狀態、手動觸發爬蟲任務，以及查看歷次歷史紀錄。</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 排程狀態 -->
+        <div class="card p-6 border border-slate-700/50 bg-slate-800/40 relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all"></div>
+            <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                排程狀態
+            </h3>
+            
+            <div class="space-y-4">
+                <div class="flex justify-between items-center p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                    <span class="text-slate-400 font-medium">排程器狀態</span>
+                    {% if scheduler_info.is_running %}
+                        <span class="px-3 py-1 bg-emerald-900/30 text-emerald-400 border border-emerald-500/30 rounded-full text-sm font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            執行中
+                        </span>
+                    {% else %}
+                        <div class="text-right">
+                            <span class="px-3 py-1 bg-red-900/30 text-red-400 border border-red-500/30 rounded-full text-sm font-bold flex items-center gap-2 mb-1">
+                                <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                                未啟動
+                            </span>
+                            <p class="text-xs text-slate-500">排程器會在 runserver 啟動時自動啟動</p>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="flex justify-between items-center p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                    <span class="text-slate-400 font-medium">預定排程時間</span>
+                    <span class="text-slate-200 font-medium">每天凌晨 03:00 自動執行</span>
+                </div>
+                
+                <div class="flex justify-between items-center p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+                    <span class="text-slate-400 font-medium">下次執行時間</span>
+                    <span class="text-cyan-400 font-bold font-mono">
+                        {% if scheduler_info.next_run_time %}
+                            {{ scheduler_info.next_run_time }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 手動觸發 -->
+        <div class="card p-6 border border-slate-700/50 bg-slate-800/40 relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-all"></div>
+            <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                手動觸發爬取
+            </h3>
+            <p class="text-slate-400 text-sm mb-6">不想等待排程？您可以隨時手動啟動爬蟲程式獲取最新新聞。</p>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700/50">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <span class="text-slate-300 font-medium whitespace-nowrap">爬取最近</span>
+                    <select id="crawl-days" class="form-select bg-slate-800 border-slate-600 text-white rounded-lg focus:ring-brand-500 focus:border-brand-500 w-full sm:w-32 py-2">
+                        <option value="1" selected>1 天</option>
+                        <option value="2">2 天</option>
+                        <option value="3">3 天</option>
+                        <option value="7">7 天</option>
+                        <option value="14">14 天</option>
+                        <option value="30">30 天</option>
+                    </select>
+                    <span class="text-slate-300 font-medium whitespace-nowrap">新聞</span>
+                </div>
+
+                <button id="btn-trigger" onclick="triggerCrawl()"
+                    class="w-full sm:w-auto bg-brand-600 hover:bg-brand-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-6 py-2 rounded-lg font-bold transition-all shadow-[0_0_15px_rgba(139,92,246,0.3)] flex items-center justify-center gap-2"
+                    {% if is_crawling %}disabled{% endif %}>
+                    {% if is_crawling %}
+                        <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        爬取中...
+                    {% else %}
+                        🚀 立即執行
+                    {% endif %}
+                </button>
+            </div>
+
+            <div id="crawl-result" class="mt-4 p-4 rounded-xl text-sm font-medium hidden"></div>
+        </div>
+    </div>
+
+    <!-- 爬取記錄 -->
+    <div class="card p-0 border border-slate-700/50 bg-slate-800/40 overflow-hidden">
+        <div class="p-6 border-b border-slate-700/50">
+            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                歷次爬取記錄（最近 20 次）
+            </h3>
+        </div>
+
+        {% if crawl_logs %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900/50 text-slate-400 text-sm border-b border-slate-700/50">
+                            <th class="p-4 font-semibold">開始時間</th>
+                            <th class="p-4 font-semibold text-center">狀態</th>
+                            <th class="p-4 font-semibold text-center">新增篇數</th>
+                            <th class="p-4 font-semibold text-center">更新篇數</th>
+                            <th class="p-4 font-semibold text-center">耗時</th>
+                            <th class="p-4 font-semibold">訊息紀錄</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        {% for log in crawl_logs %}
+                        <tr class="border-b border-slate-700/30 hover:bg-slate-700/20 transition-colors">
+                            <td class="p-4 text-slate-300 font-mono">
+                                {{ log.started_at|date:"Y-m-d H:i:s" }}
+                            </td>
+                            <td class="p-4 text-center">
+                                {% if log.status == "success" %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                        ✅ 成功
+                                    </span>
+                                {% elif log.status == "running" %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-500/10 text-yellow-400 border border-yellow-500/20">
+                                        ⏳ 執行中
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20">
+                                        ❌ 失敗
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="p-4 text-center font-bold text-emerald-400">
+                                +{{ log.articles_created }}
+                            </td>
+                            <td class="p-4 text-center font-bold text-cyan-400">
+                                {{ log.articles_updated }}
+                            </td>
+                            <td class="p-4 text-center text-slate-500 font-mono text-xs">
+                                {{ log.duration_display }}
+                            </td>
+                            <td class="p-4 text-slate-400 max-w-xs truncate" title="{{ log.log_message }}">
+                                {{ log.log_message|default:"-" }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-12 flex flex-col items-center justify-center text-center">
+                <svg class="w-16 h-16 text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <p class="text-lg font-medium text-slate-300">尚無爬取記錄</p>
+                <p class="text-slate-500 mt-1">點擊上方的「立即執行」按鈕開始第一次資料爬取！</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function triggerCrawl() {
+    const btn = document.getElementById('btn-trigger');
+    const resultDiv = document.getElementById('crawl-result');
+    const days = document.getElementById('crawl-days').value;
+
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> 爬取中...`;
+
+    resultDiv.classList.remove('hidden', 'bg-red-500/10', 'text-red-400', 'border-red-500/20', 'bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+    resultDiv.classList.add('bg-yellow-500/10', 'text-yellow-400', 'border', 'border-yellow-500/20');
+    resultDiv.textContent = '🔄 正在背景啟動爬蟲程式，請稍候...';
+
+    fetch('{% url "app_dashboard:api_trigger_crawl" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'days=' + days,
+    })
+    .then(response => response.json())
+    .then(data => {
+        resultDiv.classList.remove('bg-yellow-500/10', 'text-yellow-400', 'border-yellow-500/20');
+        if (data.error) {
+            resultDiv.classList.add('bg-red-500/10', 'text-red-400', 'border-red-500/20');
+            resultDiv.textContent = '❌ ' + data.error;
+            btn.disabled = false;
+            btn.innerHTML = `🚀 立即執行`;
+        } else {
+            resultDiv.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+            resultDiv.textContent = '✅ ' + data.message;
+
+            setTimeout(function() {
+                resultDiv.textContent += '\n\n⏳ 頁面將在數秒後自動重新整理...';
+            }, 2000);
+
+            setTimeout(function() {
+                location.reload();
+            }, 8000);
+        }
+    })
+    .catch(error => {
+        resultDiv.classList.remove('bg-yellow-500/10', 'text-yellow-400', 'border-yellow-500/20');
+        resultDiv.classList.add('bg-red-500/10', 'text-red-400', 'border-red-500/20');
+        resultDiv.textContent = '❌ 連線失敗：' + error;
+        btn.disabled = false;
+        btn.innerHTML = `🚀 立即執行`;
+    });
+}
+</script>
+{% endblock %}

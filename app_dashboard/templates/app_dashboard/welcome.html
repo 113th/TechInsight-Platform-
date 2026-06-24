@@ -1,0 +1,137 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}首頁 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="welcome-app" class="space-y-12">
+    <!-- Hero Section -->
+    <div class="relative py-20 lg:py-24 overflow-hidden rounded-3xl glass border border-brand-500/20 shadow-[0_0_40px_rgba(59,130,246,0.1)]">
+        <!-- Glowing background blobs -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-600/20 blur-[100px] rounded-full pointer-events-none"></div>
+        
+        <div class="relative z-10 max-w-4xl mx-auto px-6 text-center">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-800/80 border border-slate-700 text-brand-400 text-sm font-medium mb-8">
+                <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                114-2 商業智慧與巨量資料分析 - 期末專題
+            </div>
+            
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight mb-6">
+                跨界 AI 分析，<br/>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 via-purple-400 to-pink-400">發掘數據背後的商業價值</span>
+            </h1>
+            
+            <p class="text-lg md:text-xl text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+                整合科技新聞與娛樂口碑，運用 Agentic AI、自然語言處理與機器學習技術，為您提供最即時的輿情洞察與自動化分析報告。
+            </p>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="{% url 'app_dashboard:project_intro' %}" class="btn-primary flex items-center justify-center gap-2 group bg-gradient-to-r from-brand-600 to-purple-600 hover:from-brand-500 hover:to-purple-500 border-none shadow-lg shadow-purple-500/25">
+                    ✨ 觀看期末專題簡報
+                    <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </a>
+                <a href="{% url 'app_dashboard:agent_chat_page' %}" class="btn-secondary flex items-center justify-center gap-2 border-purple-500/30 hover:border-purple-500/50 hover:bg-purple-500/10">
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    體驗 Agentic AI 聊天室
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div v-for="feature in features" :key="feature.title" class="card group cursor-pointer hover:-translate-y-2" @click="navigateTo(feature.link)">
+            <div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-6 group-hover:bg-brand-600/20 group-hover:text-brand-400 transition-colors duration-300" :class="feature.hoverBg">
+                <i :class="feature.icon" class="text-2xl"></i>
+                <span class="text-2xl" v-html="feature.iconHtml"></span>
+            </div>
+            <h3 class="text-xl font-bold text-slate-200 mb-3 group-hover:text-white" v-text="feature.title"></h3>
+            <p class="text-slate-400 text-sm leading-relaxed" v-text="feature.desc"></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, ref } from 'vue';
+
+    createApp({
+        setup() {
+            const features = ref([
+                {
+                    title: '⭐ Agentic AI 聊天室',
+                    desc: '基於 Gemini Native Function Calling 的智能助理，可自主判斷並呼叫 8 種分析工具。',
+                    iconHtml: '🤖',
+                    link: '{% url "app_dashboard:agent_chat_page" %}',
+                    hoverBg: 'group-hover:bg-purple-500/20 group-hover:text-purple-400'
+                },
+                {
+                    title: '🎬 電影口碑分析 (期末專題)',
+                    desc: '分析 PTT 電影版與八卦版的評價落差，包含星級對比、情緒分佈與 AI 綜合評價。',
+                    iconHtml: '🍿',
+                    link: '{% url "app_dashboard:movie_analysis" %}',
+                    hoverBg: 'group-hover:bg-pink-500/20 group-hover:text-pink-400'
+                },
+                {
+                    title: 'AI 深度報告',
+                    desc: '整合大型語言模型 (LLM)，一鍵生成具深度的商業洞察與情緒分析報告。',
+                    iconHtml: '✨',
+                    link: '{% url "app_dashboard:llm_report" %}',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                },
+                {
+                    title: '熱門趨勢追蹤',
+                    desc: '即時分析半導體、AI、網路等領域的最熱門關鍵詞與相關討論度。',
+                    iconHtml: '📈',
+                    link: '/top-keyword/',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                },
+                {
+                    title: '公司競合分析',
+                    desc: '一鍵比較多家公司的網路聲量、情緒分佈與輿情趨勢走向。',
+                    iconHtml: '⚔️',
+                    link: '/company-pk/',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                },
+                {
+                    title: '自動爬蟲與排程',
+                    desc: '每日凌晨自動抓取 TechNews 新聞，並利用 AI 即時推估網友六大情緒反應。',
+                    iconHtml: '🕷️',
+                    link: '{% url "app_dashboard:crawl_status" %}',
+                    hoverBg: 'group-hover:bg-green-500/20 group-hover:text-green-400'
+                },
+                {
+                    title: '影響力人物排行',
+                    desc: '追蹤科技巨頭與產業領袖在新聞中的曝光度與關聯動態。',
+                    iconHtml: '👤',
+                    link: '/top-person/',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                },
+                {
+                    title: '產業聚類與關聯',
+                    desc: '透過網路圖與文字雲視覺化呈現關鍵詞之間錯綜複雜的關聯網路。',
+                    iconHtml: '🕸️',
+                    link: '/keyword-relation/',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                },
+                {
+                    title: '輿情情緒探測',
+                    desc: '運用 NLP 技術判定新聞文本的正負面情緒，洞察市場氛圍。',
+                    iconHtml: '🎭',
+                    link: '/user-keyword-sentiment/',
+                    hoverBg: 'group-hover:bg-brand-600/20'
+                }
+            ]);
+
+            const navigateTo = (url) => {
+                window.location.href = url;
+            };
+
+            return {
+                features,
+                navigateTo
+            };
+        }
+    }).mount('#welcome-app');
+</script>
+{% endblock %}

@@ -1,0 +1,306 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}關鍵詞分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-brand-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2">關鍵詞探測與分析</h1>
+        <p class="text-slate-400">輸入您感興趣的關鍵字，追蹤其在新聞中的討論熱度、頻率與時間趨勢走向。</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Section (Left) -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card space-y-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-brand-600/10 rounded-full blur-2xl"></div>
+                
+                <div>
+                    <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        搜尋條件
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">請輸入關鍵字 (可用空白分隔)</label>
+                            <input type="text" v-model="userkey" @keyup.enter="fetchData" 
+                                class="form-input w-full bg-slate-900/50 border-slate-700 text-white placeholder-slate-500 rounded-xl focus:border-brand-500 focus:ring-brand-500 transition-all" 
+                                placeholder="例如：台積電 AI">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">多關鍵字條件</label>
+                            <div class="flex gap-4 p-1 bg-slate-900/50 rounded-lg border border-slate-700/50">
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" v-model="cond" value="and" class="peer sr-only" @change="fetchData">
+                                    <div class="text-center py-1.5 rounded-md text-sm font-medium text-slate-400 peer-checked:bg-slate-700 peer-checked:text-white transition-all">交集 (AND)</div>
+                                </label>
+                                <label class="flex-1 cursor-pointer">
+                                    <input type="radio" v-model="cond" value="or" class="peer sr-only" @change="fetchData">
+                                    <div class="text-center py-1.5 rounded-md text-sm font-medium text-slate-400 peer-checked:bg-slate-700 peer-checked:text-white transition-all">聯集 (OR)</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">新聞類別</label>
+                            <select v-model="cate" @change="fetchData" class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-brand-500 focus:ring-brand-500 appearance-none">
+                                <option v-for="c in categories" :key="c" :value="c" v-text="c"></option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-300 mb-2">分析時間區間 (最近幾週)</label>
+                            <div class="flex gap-2">
+                                <button v-for="w in [1,2,3,4]" :key="w" 
+                                    @click="weeks = w; fetchData()"
+                                    :class="['flex-1 py-2 rounded-lg text-sm font-medium transition-all border', weeks == w ? 'bg-brand-600/20 border-brand-500 text-brand-400 shadow-[0_0_10px_rgba(59,130,246,0.3)]' : 'bg-slate-800 border-slate-700 text-slate-400 hover:border-slate-500']">
+                                    <span v-text="w + ' 週'"></span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button @click="fetchData" :disabled="loading" 
+                            class="w-full btn-primary flex justify-center items-center gap-2 mt-4">
+                            <span v-if="loading" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                            <span v-text="loading ? '分析中...' : '開始分析'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="card bg-gradient-to-br from-slate-800 to-slate-900 p-5 flex flex-col justify-center items-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all"></div>
+                    <p class="text-sm text-slate-400 mb-1">報導篇數</p>
+                    <p class="text-3xl font-bold text-white neon-text" v-text="totalArticles"></p>
+                </div>
+                <div class="card bg-gradient-to-br from-slate-800 to-slate-900 p-5 flex flex-col justify-center items-center relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-all"></div>
+                    <p class="text-sm text-slate-400 mb-1">提及總數</p>
+                    <p class="text-3xl font-bold text-white drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]" v-text="totalMentions"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section (Right) -->
+        <div class="lg:col-span-8 space-y-6">
+            <!-- Line Chart -->
+            <div class="card min-h-[400px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                    時間趨勢分析
+                </h2>
+                
+                <div v-if="loading" class="absolute inset-0 z-10 flex items-center justify-center bg-dark-card/50 backdrop-blur-sm rounded-2xl">
+                    <div class="animate-spin rounded-full h-10 w-10 border-4 border-brand-500 border-t-transparent"></div>
+                </div>
+
+                <div v-show="!errorMsg" id="timeChart" class="flex-grow w-full h-[350px]"></div>
+                
+                <div v-if="errorMsg" class="absolute inset-0 flex flex-col items-center justify-center">
+                    <svg class="w-12 h-12 text-slate-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="text-slate-400 text-lg" v-text="errorMsg"></p>
+                </div>
+            </div>
+
+            <!-- Breakdown Details -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" v-if="!errorMsg && Object.keys(articleCount).length > 0">
+                <div class="card p-5">
+                    <h3 class="text-sm font-medium text-slate-400 mb-3 uppercase tracking-wider">各關鍵詞出現篇數</h3>
+                    <div class="space-y-3">
+                        <div v-for="(count, key) in articleCount" :key="'a'+key" class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
+                            <span class="text-slate-200 font-medium" v-text="key"></span>
+                            <span class="text-brand-400 font-bold bg-brand-900/30 px-3 py-1 rounded-full text-sm" v-text="count + ' 篇'"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card p-5">
+                    <h3 class="text-sm font-medium text-slate-400 mb-3 uppercase tracking-wider">各關鍵詞提及次數</h3>
+                    <div class="space-y-3">
+                        <div v-for="(count, key) in frequencyCount" :key="'f'+key" class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
+                            <span class="text-slate-200 font-medium" v-text="key"></span>
+                            <span class="text-purple-400 font-bold bg-purple-900/30 px-3 py-1 rounded-full text-sm" v-text="count + ' 次'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, ref, onMounted, computed, shallowRef } from 'vue';
+
+    createApp({
+        setup() {
+            const userkey = ref('台積電 AI');
+            const cond = ref('or');
+            const cate = ref('全部');
+            const weeks = ref(2);
+            const categories = ['全部', '半導體', '網路', '智慧手機', '零組件', '財經', '尖端科技'];
+            
+            const loading = ref(false);
+            const errorMsg = ref('');
+            
+            const articleCount = ref({});
+            const frequencyCount = ref({});
+            
+            let chartInstance = null;
+
+            const totalArticles = computed(() => {
+                return Object.values(articleCount.value).reduce((a, b) => a + b, 0);
+            });
+
+            const totalMentions = computed(() => {
+                return Object.values(frequencyCount.value).reduce((a, b) => a + b, 0);
+            });
+
+            const initChart = () => {
+                if (!chartInstance) {
+                    const dom = document.getElementById('timeChart');
+                    if(dom) {
+                        chartInstance = echarts.init(dom, 'dark', { backgroundColor: 'transparent' });
+                        window.addEventListener('resize', () => chartInstance.resize());
+                    }
+                }
+            };
+
+            const updateChart = (data) => {
+                if (!chartInstance) initChart();
+                if (!chartInstance || !data || data.length === 0) return;
+
+                // data format: [{x: '2023-01-01', y: 5}, ...]
+                const dates = data.map(d => d.x);
+                const values = data.map(d => d.y);
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                        borderColor: '#3b82f6',
+                        textStyle: { color: '#f1f5f9' },
+                        axisPointer: { type: 'line', lineStyle: { color: 'rgba(59,130,246,0.3)' } }
+                    },
+                    grid: {
+                        top: '15%', left: '3%', right: '4%', bottom: '3%', containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: dates,
+                        axisLine: { lineStyle: { color: '#475569' } },
+                        axisLabel: { color: '#94a3b8' }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '相關文章數',
+                        nameTextStyle: { color: '#94a3b8', padding: [0, 0, 0, 20] },
+                        splitLine: { lineStyle: { color: '#334155', type: 'dashed' } },
+                        axisLabel: { color: '#94a3b8' }
+                    },
+                    series: [
+                        {
+                            name: '報導篇數',
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 6,
+                            itemStyle: { color: '#60a5fa' },
+                            lineStyle: { width: 3, color: '#3b82f6', shadowColor: 'rgba(59,130,246,0.5)', shadowBlur: 10 },
+                            areaStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: 'rgba(59,130,246,0.5)' },
+                                    { offset: 1, color: 'rgba(59,130,246,0.0)' }
+                                ])
+                            },
+                            data: values
+                        }
+                    ]
+                };
+
+                chartInstance.setOption(option);
+            };
+
+            const fetchData = async () => {
+                if (!userkey.value.trim()) {
+                    errorMsg.value = '請輸入關鍵字';
+                    return;
+                }
+
+                loading.value = true;
+                errorMsg.value = '';
+
+                try {
+                    const formData = new URLSearchParams();
+                    formData.append('userkey', userkey.value);
+                    formData.append('cate', cate.value);
+                    formData.append('weeks', weeks.value);
+                    formData.append('cond', cond.value);
+
+                    const response = await fetch('/api_get_top_userkey/', {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (data.error) {
+                        errorMsg.value = data.error;
+                        articleCount.value = {};
+                        frequencyCount.value = {};
+                        if (chartInstance) chartInstance.clear();
+                    } else {
+                        articleCount.value = data.key_occurrence_cat || {};
+                        frequencyCount.value = data.key_freq_cat || {};
+                        
+                        if (!data.key_time_freq || data.key_time_freq.length === 0) {
+                            errorMsg.value = '查無相符資料';
+                            if (chartInstance) chartInstance.clear();
+                        } else {
+                            setTimeout(() => {
+                                if (chartInstance) {
+                                    chartInstance.resize();
+                                    updateChart(data.key_time_freq);
+                                }
+                            }, 50);
+                        }
+                    }
+                } catch (err) {
+                    errorMsg.value = '連線或伺服器錯誤，請稍後再試';
+                    console.error(err);
+                } finally {
+                    loading.value = false;
+                }
+            };
+
+            onMounted(() => {
+                initChart();
+                fetchData();
+            });
+
+            return {
+                userkey, cond, cate, weeks, categories,
+                loading, errorMsg,
+                articleCount, frequencyCount,
+                totalArticles, totalMentions,
+                fetchData
+            };
+        }
+    }).mount('#app');
+</script>
+{% endblock %}

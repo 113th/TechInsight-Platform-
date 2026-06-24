@@ -1,0 +1,196 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}熱門人物排行分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="top-person-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-orange-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+            熱門人物排行分析
+        </h1>
+        <p class="text-slate-400">分析新聞報導中最常被提及的產業重要人物與企業領袖。</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Section (Left) -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card space-y-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-orange-600/10 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+                    瀏覽與篩選
+                </h2>
+                
+                <form method="get" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">新聞類別</label>
+                        <select name="category" class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-orange-500 focus:ring-orange-500 appearance-none">
+                            {% for c in categories %}
+                                <option value="{{ c }}" {% if c == selected_category %}selected{% endif %}>{{ c }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-3">顯示多少位熱門人物？</label>
+                        <div class="flex gap-4 flex-wrap">
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="top_n" value="5" class="text-orange-500 focus:ring-orange-500 bg-slate-800 border-slate-600" {% if top_n == 5 %}checked{% endif %}>
+                                <span class="text-slate-300">5位</span>
+                            </label>
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="top_n" value="10" class="text-orange-500 focus:ring-orange-500 bg-slate-800 border-slate-600" {% if top_n == 10 %}checked{% endif %}>
+                                <span class="text-slate-300">10位</span>
+                            </label>
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="top_n" value="20" class="text-orange-500 focus:ring-orange-500 bg-slate-800 border-slate-600" {% if top_n == 20 %}checked{% endif %}>
+                                <span class="text-slate-300">20位</span>
+                            </label>
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="top_n" value="30" class="text-orange-500 focus:ring-orange-500 bg-slate-800 border-slate-600" {% if top_n == 30 %}checked{% endif %}>
+                                <span class="text-slate-300">30位</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full btn-primary bg-orange-600 hover:bg-orange-500 shadow-[0_0_15px_rgba(234,88,12,0.4)] hover:shadow-[0_0_20px_rgba(249,115,22,0.6)] flex justify-center items-center gap-2 mt-4">
+                        重新查詢
+                    </button>
+                </form>
+            </div>
+
+            <!-- List Section -->
+            <div class="card p-5 h-[400px] overflow-y-auto">
+                <h3 class="text-sm font-medium text-slate-400 mb-3 uppercase tracking-wider sticky top-0 bg-dark-card py-2 z-10 backdrop-blur-md">
+                    熱門人物榜單
+                </h3>
+                <div class="space-y-3">
+                    {% for person, count in top_persons %}
+                    <div class="flex justify-between items-center p-3 rounded-lg bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
+                        <span class="text-slate-200 font-medium flex items-center gap-2">
+                            {% if forloop.counter <= 3 %}
+                            <span class="text-yellow-500">🏆</span>
+                            {% else %}
+                            <span class="w-4 h-4 rounded-full bg-slate-700 flex items-center justify-center text-[10px] text-slate-400">{{ forloop.counter }}</span>
+                            {% endif %}
+                            {{ person }}
+                        </span>
+                        <span class="text-orange-400 font-bold bg-orange-900/30 border border-orange-500/20 px-3 py-1 rounded-full text-sm">{{ count }} 次</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section (Right) -->
+        <div class="lg:col-span-8">
+            <div class="card h-full min-h-[500px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    人物聲量分佈圖
+                </h2>
+                
+                <div id="barChart" class="flex-grow w-full h-[450px]"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            // 從 Django Template 接收資料
+            const personsData = [
+                {% for person, count in top_persons %}
+                    { name: "{{ person }}", value: {{ count }} },
+                {% endfor %}
+            ];
+            
+            const selectedCategory = "{{ selected_category }}";
+
+            const initChart = () => {
+                const dom = document.getElementById('barChart');
+                if (!dom) return;
+
+                const chart = echarts.init(dom, 'dark', { backgroundColor: 'transparent' });
+                window.addEventListener('resize', () => chart.resize());
+
+                const option = {
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: { type: 'shadow' },
+                        backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                        borderColor: '#f97316',
+                        textStyle: { color: '#f1f5f9' }
+                    },
+                    grid: {
+                        top: '10%', left: '3%', right: '4%', bottom: '5%', containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: personsData.map(d => d.name),
+                        axisLine: { lineStyle: { color: '#475569' } },
+                        axisLabel: { 
+                            color: '#94a3b8',
+                            interval: 0,
+                            rotate: personsData.length > 10 ? 30 : 0
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '提及次數',
+                        nameTextStyle: { color: '#94a3b8', padding: [0, 0, 0, 20] },
+                        splitLine: { lineStyle: { color: '#334155', type: 'dashed' } },
+                        axisLabel: { color: '#94a3b8' }
+                    },
+                    series: [
+                        {
+                            name: selectedCategory,
+                            type: 'bar',
+                            barWidth: '50%',
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#fdba74' },
+                                    { offset: 1, color: '#ea580c' }
+                                ]),
+                                borderRadius: [4, 4, 0, 0]
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#fed7aa' },
+                                        { offset: 1, color: '#f97316' }
+                                    ])
+                                }
+                            },
+                            data: personsData.map(d => d.value)
+                        }
+                    ]
+                };
+
+                chart.setOption(option);
+            };
+
+            onMounted(() => {
+                // 等待 DOM 渲染後再初始化圖表
+                setTimeout(initChart, 50);
+            });
+
+            return {};
+        }
+    }).mount('#top-person-app');
+</script>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}關鍵詞情緒分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="keyword-sentiment-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-purple-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            自訂關鍵詞情緒分析
+        </h1>
+        <p class="text-slate-400">追蹤媒體對您關注的關鍵詞之情緒程度與報導趨勢變化。</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Input Form -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card space-y-6 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-purple-600/10 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    輸入查詢條件
+                </h2>
+                
+                <form method="get" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">關心哪個關鍵詞？</label>
+                        <input type="text" name="keyword" value="{{ keyword }}" 
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-purple-500 focus:ring-purple-500" 
+                            placeholder="例如：台積電 (可輸入多個，空白隔開)">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">多詞搜尋條件</label>
+                        <div class="flex gap-6">
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="cond" value="and" class="text-purple-500 focus:ring-purple-500 bg-slate-800 border-slate-600" {% if cond == "and" %}checked{% endif %}>
+                                <span class="text-slate-300">AND (同時出現)</span>
+                            </label>
+                            <label class="cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="cond" value="or" class="text-purple-500 focus:ring-purple-500 bg-slate-800 border-slate-600" {% if cond == "or" %}checked{% endif %}>
+                                <span class="text-slate-300">OR (擇一出現)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">新聞類別</label>
+                        <select name="category" class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-purple-500 focus:ring-purple-500 appearance-none">
+                            {% for cate in categories %}
+                                <option value="{{ cate }}" {% if cate == category %}selected{% endif %}>{{ cate }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">最近多少周？</label>
+                        <div class="flex gap-4 flex-wrap">
+                            {% for w in week_options %}
+                                <label class="cursor-pointer flex items-center gap-2">
+                                    <input type="radio" name="weeks" value="{{ w }}" class="text-purple-500 focus:ring-purple-500 bg-slate-800 border-slate-600" {% if weeks == w %}checked{% endif %}>
+                                    <span class="text-slate-300">{{ w }} 周</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full btn-primary bg-purple-600 hover:bg-purple-500 shadow-[0_0_15px_rgba(147,51,234,0.4)] hover:shadow-[0_0_20px_rgba(168,85,247,0.6)] flex justify-center items-center gap-2 mt-4">
+                        開始分析
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right: Charts -->
+        <div class="lg:col-span-8 space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Pie Chart -->
+                <div class="card h-[350px] flex flex-col relative">
+                    <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                        情緒分佈 (文章層級)
+                    </h3>
+                    <div id="pieChart" class="flex-grow w-full"></div>
+                </div>
+
+                <!-- Stats -->
+                <div class="card h-[350px] flex flex-col justify-center space-y-4">
+                    <h3 class="text-lg font-bold text-slate-300 mb-2">文章情緒總計</h3>
+                    
+                    <div class="bg-emerald-900/30 border border-emerald-500/30 p-4 rounded-xl flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"></div>
+                            <span class="text-emerald-400 font-medium">正面 (Positive)</span>
+                        </div>
+                        <span class="text-2xl font-bold text-white">{{ positive_count }} <span class="text-sm font-normal text-emerald-500">篇</span></span>
+                    </div>
+
+                    <div class="bg-slate-800/50 border border-slate-600/50 p-4 rounded-xl flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-slate-400"></div>
+                            <span class="text-slate-300 font-medium">中立 (Neutral)</span>
+                        </div>
+                        <span class="text-2xl font-bold text-white">{{ neutral_count }} <span class="text-sm font-normal text-slate-500">篇</span></span>
+                    </div>
+
+                    <div class="bg-red-900/30 border border-red-500/30 p-4 rounded-xl flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
+                            <span class="text-red-400 font-medium">負面 (Negative)</span>
+                        </div>
+                        <span class="text-2xl font-bold text-white">{{ negative_count }} <span class="text-sm font-normal text-red-500">篇</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Chart -->
+            <div class="card h-[400px] flex flex-col relative">
+                <h3 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                    正反面情緒隨時間變化趨勢
+                </h3>
+                <div id="lineChart" class="flex-grow w-full"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Article List -->
+    <div class="card">
+        <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9.5a2.5 2.5 0 00-2.5-2.5H14"></path></svg>
+            相關新聞列表 <span class="text-sm font-normal text-slate-400 ml-2">(共 {{ total_count }} 篇)</span>
+        </h3>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+                <thead class="text-xs text-slate-400 uppercase bg-slate-800/50 border-b border-slate-700">
+                    <tr>
+                        <th class="px-4 py-3 rounded-tl-lg">日期</th>
+                        <th class="px-4 py-3">類別</th>
+                        <th class="px-4 py-3">標題</th>
+                        <th class="px-4 py-3 text-center">情緒</th>
+                        <th class="px-4 py-3 rounded-tr-lg">連結</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for article in articles %}
+                    <tr class="border-b border-slate-700/50 hover:bg-slate-800/50 transition-colors">
+                        <td class="px-4 py-3 whitespace-nowrap">{{ article.date|date:"Y-m-d" }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span class="text-xs bg-slate-700 px-2 py-1 rounded text-slate-300">{{ article.category }}</span>
+                        </td>
+                        <td class="px-4 py-3 font-medium text-slate-200">{{ article.title }}</td>
+                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                            {% if article.sentiment == "正面" %}
+                                <span class="text-emerald-400 bg-emerald-900/30 border border-emerald-500/30 px-2 py-1 rounded text-xs">正面</span>
+                            {% elif article.sentiment == "負面" %}
+                                <span class="text-red-400 bg-red-900/30 border border-red-500/30 px-2 py-1 rounded text-xs">負面</span>
+                            {% else %}
+                                <span class="text-slate-400 bg-slate-800 border border-slate-600 px-2 py-1 rounded text-xs">中立</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <a href="{{ article.link }}" target="_blank" class="text-purple-400 hover:text-purple-300 hover:underline inline-flex items-center gap-1">
+                                查看 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">沒有符合條件的文章</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            const sentimentCounts = {{ sentiment_counts|safe|default:"{}" }};
+            const dailyData = {{ daily_data|safe|default:"[]" }};
+
+            const initCharts = () => {
+                // Pie Chart
+                const pieDom = document.getElementById('pieChart');
+                if (pieDom) {
+                    const pieChart = echarts.init(pieDom, 'dark', { backgroundColor: 'transparent' });
+                    
+                    pieChart.setOption({
+                        tooltip: { trigger: 'item' },
+                        legend: { bottom: '0%', textStyle: { color: '#cbd5e1' } },
+                        series: [
+                            {
+                                name: '情緒分佈',
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                avoidLabelOverlap: false,
+                                itemStyle: {
+                                    borderRadius: 10,
+                                    borderColor: '#1e293b',
+                                    borderWidth: 2
+                                },
+                                label: { show: false, position: 'center' },
+                                emphasis: {
+                                    label: { show: true, fontSize: 20, fontWeight: 'bold' }
+                                },
+                                labelLine: { show: false },
+                                data: [
+                                    { value: sentimentCounts["正面"] || 0, name: '正面', itemStyle: { color: '#10b981' } },
+                                    { value: sentimentCounts["負面"] || 0, name: '負面', itemStyle: { color: '#ef4444' } },
+                                    { value: sentimentCounts["中立"] || 0, name: '中立', itemStyle: { color: '#94a3b8' } }
+                                ]
+                            }
+                        ]
+                    });
+                    window.addEventListener('resize', () => pieChart.resize());
+                }
+
+                // Line Chart
+                const lineDom = document.getElementById('lineChart');
+                if (lineDom && dailyData.length > 0) {
+                    const lineChart = echarts.init(lineDom, 'dark', { backgroundColor: 'transparent' });
+                    
+                    const dates = dailyData.map(item => item.day || item.date);
+                    const positiveData = dailyData.map(item => item["正面"] || 0);
+                    const negativeData = dailyData.map(item => item["負面"] || 0);
+
+                    lineChart.setOption({
+                        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' }, backgroundColor: 'rgba(30, 41, 59, 0.9)' },
+                        legend: { textStyle: { color: '#cbd5e1' }, bottom: 0 },
+                        grid: { top: '5%', left: '3%', right: '4%', bottom: '15%', containLabel: true },
+                        xAxis: { type: 'category', boundaryGap: false, data: dates, axisLabel: { color: '#94a3b8' } },
+                        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
+                        series: [
+                            {
+                                name: '正面',
+                                type: 'line',
+                                smooth: true,
+                                data: positiveData,
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(16, 185, 129, 0.5)' },
+                                        { offset: 1, color: 'rgba(16, 185, 129, 0.05)' }
+                                    ])
+                                },
+                                itemStyle: { color: '#10b981' },
+                                lineStyle: { width: 3 }
+                            },
+                            {
+                                name: '負面',
+                                type: 'line',
+                                smooth: true,
+                                data: negativeData,
+                                areaStyle: {
+                                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(239, 68, 68, 0.5)' },
+                                        { offset: 1, color: 'rgba(239, 68, 68, 0.05)' }
+                                    ])
+                                },
+                                itemStyle: { color: '#ef4444' },
+                                lineStyle: { width: 3 }
+                            }
+                        ]
+                    });
+                    window.addEventListener('resize', () => lineChart.resize());
+                }
+            };
+
+            onMounted(() => {
+                setTimeout(initCharts, 50);
+            });
+
+            return {};
+        }
+    }).mount('#keyword-sentiment-app');
+</script>
+{% endblock %}

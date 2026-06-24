@@ -1,0 +1,30 @@
+# Django
+Django==6.0.4
+psycopg2-binary==2.9.12
+python-dotenv==1.2.2
+gunicorn==23.0.0
+
+# Data Analysis
+pandas==3.0.2
+numpy==2.4.4
+scipy==1.17.1
+jieba==0.42.1
+
+# Web Scraping
+beautifulsoup4==4.14.3
+requests==2.33.1
+lxml==6.1.0
+duckduckgo_search==8.1.1
+
+# AI / LLM
+google-genai==2.9.0
+
+# Scheduling
+APScheduler==3.11.2
+
+# Utilities
+sqlparse==0.5.5
+wordcloud==1.9.6
+matplotlib==3.10.9
+Pillow==12.2.0
+Faker==40.23.0

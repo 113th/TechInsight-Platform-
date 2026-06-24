@@ -1,0 +1,251 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}公司聲量分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="company-analysis-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-blue-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+            科技公司聲量觀測站
+        </h1>
+        <p class="text-slate-400">展示科技公司聲量分析、分類分布、時間趨勢與熱門排行榜 (預設分析近 14 天新聞)</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left Column -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Input Card -->
+            <div class="card space-y-4 relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-blue-600/10 rounded-full blur-2xl"></div>
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    輸入公司查詢
+                </h2>
+                <form method="get" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">公司名稱</label>
+                        <input type="text" name="company" value="{{ company }}" 
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-blue-500 focus:ring-blue-500" 
+                            placeholder="例如：台積電 NVIDIA Google">
+                        <p class="text-xs text-slate-500 mt-2">可輸入多個公司名稱，請用空白隔開以進行比較</p>
+                    </div>
+                    <button type="submit" class="w-full btn-primary bg-blue-600 hover:bg-blue-500 flex justify-center items-center gap-2">
+                        開始觀測
+                    </button>
+                </form>
+            </div>
+
+            <!-- Summary Card -->
+            <div class="card relative overflow-hidden">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    聲量觀察指標
+                </h2>
+                
+                <div class="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+                    {% for item in company_summaries %}
+                    <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 hover:border-blue-500/30 transition-colors">
+                        <h3 class="text-lg font-bold text-blue-300 mb-3">{{ item.company }}</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <div class="text-xs text-slate-400 mb-1">相關文章數</div>
+                                <div class="text-2xl font-bold text-white">{{ item.articles }} <span class="text-xs text-slate-500 font-normal">篇</span></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400 mb-1">總提及次數</div>
+                                <div class="text-2xl font-bold text-emerald-400">{{ item.mentions }} <span class="text-xs text-slate-500 font-normal">次</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-slate-500 text-sm text-center py-4">請輸入公司名稱以觀看指標</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Category Chart -->
+            <div class="card h-[400px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    分類聲量分布
+                </h2>
+                <div id="categoryChart" class="flex-grow w-full"></div>
+            </div>
+
+            <!-- Time Chart -->
+            <div class="card h-[400px] flex flex-col relative">
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    時間趨勢分析
+                </h2>
+                <div id="timeChart" class="flex-grow w-full"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="card relative overflow-hidden">
+        <div class="absolute -right-20 -bottom-20 w-64 h-64 bg-indigo-600/10 rounded-full blur-3xl"></div>
+        <div class="flex flex-wrap justify-between items-end gap-4 mb-6 relative z-10">
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                    科技公司總聲量排行榜
+                </h2>
+                <p class="text-sm text-slate-400">目前市場上討論度最高的企業排名</p>
+            </div>
+            
+            <form method="get" class="flex items-center gap-3">
+                <input type="hidden" name="company" value="{{ company }}">
+                <label class="text-sm text-slate-300">顯示名次</label>
+                <select name="top_n" onchange="this.form.submit()" class="form-input bg-slate-900/50 border-slate-700 text-white rounded-lg focus:border-blue-500 py-1.5 pl-3 pr-8">
+                    <option value="3" {% if top_n == 3 %}selected{% endif %}>Top 3</option>
+                    <option value="5" {% if top_n == 5 %}selected{% endif %}>Top 5</option>
+                    <option value="10" {% if top_n == 10 %}selected{% endif %}>Top 10</option>
+                    <option value="20" {% if top_n == 20 %}selected{% endif %}>Top 20</option>
+                </select>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto relative z-10">
+            <table class="w-full text-left text-sm text-slate-300">
+                <thead class="text-xs text-slate-400 uppercase bg-slate-800/50 border-b border-slate-700">
+                    <tr>
+                        <th scope="col" class="px-6 py-4 rounded-tl-lg">排名</th>
+                        <th scope="col" class="px-6 py-4">公司名稱</th>
+                        <th scope="col" class="px-6 py-4">提及次數</th>
+                        <th scope="col" class="px-6 py-4 rounded-tr-lg">相關文章數</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in top_companies %}
+                    <tr class="border-b border-slate-700/50 hover:bg-slate-800/50 transition-colors">
+                        <td class="px-6 py-4 font-bold">
+                            {% if forloop.counter == 1 %} <span class="text-yellow-400 text-lg">🥇 1</span>
+                            {% elif forloop.counter == 2 %} <span class="text-slate-300 text-lg">🥈 2</span>
+                            {% elif forloop.counter == 3 %} <span class="text-amber-600 text-lg">🥉 3</span>
+                            {% else %} <span class="text-slate-500">{{ forloop.counter }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 font-bold">
+                            <a href="?company={{ row.company }}" class="text-blue-400 hover:text-blue-300 transition-colors hover:underline">
+                                {{ row.company }}
+                            </a>
+                        </td>
+                        <td class="px-6 py-4 text-emerald-400 font-medium">{{ row.mentions }} 次</td>
+                        <td class="px-6 py-4">{{ row.articles }} 篇</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-8 text-center text-slate-500">尚無排行資料</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            // 色系設定 (科技感)
+            const themeColors = [
+                '#3b82f6', // blue-500
+                '#8b5cf6', // violet-500
+                '#10b981', // emerald-500
+                '#f59e0b', // amber-500
+                '#ec4899', // pink-500
+                '#06b6d4'  // cyan-500
+            ];
+
+            const categoryLabels = {{ category_labels_json|safe|default:"[]" }};
+            const categorySeries = {{ category_series_json|safe|default:"[]" }};
+            const timeLabels = {{ time_labels_json|safe|default:"[]" }};
+            const timeSeries = {{ time_series_json|safe|default:"[]" }};
+
+            const initCharts = () => {
+                // Category Bar Chart
+                const catDom = document.getElementById('categoryChart');
+                if (catDom && categoryLabels.length > 0) {
+                    const catChart = echarts.init(catDom, 'dark', { backgroundColor: 'transparent' });
+                    
+                    const catDatasets = categorySeries.map((item, idx) => ({
+                        name: item.label,
+                        type: 'bar',
+                        data: item.data,
+                        itemStyle: { 
+                            color: themeColors[idx % themeColors.length],
+                            borderRadius: [4, 4, 0, 0]
+                        }
+                    }));
+
+                    catChart.setOption({
+                        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(30, 41, 59, 0.9)' },
+                        legend: { textStyle: { color: '#cbd5e1' }, bottom: 0 },
+                        grid: { top: '5%', left: '3%', right: '4%', bottom: '15%', containLabel: true },
+                        xAxis: { type: 'category', data: categoryLabels, axisLabel: { color: '#94a3b8' } },
+                        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
+                        series: catDatasets
+                    });
+                    
+                    window.addEventListener('resize', () => catChart.resize());
+                }
+
+                // Time Line Chart
+                const timeDom = document.getElementById('timeChart');
+                if (timeDom && timeLabels.length > 0) {
+                    const timeChart = echarts.init(timeDom, 'dark', { backgroundColor: 'transparent' });
+                    
+                    const timeDatasets = timeSeries.map((item, idx) => ({
+                        name: item.label,
+                        type: 'line',
+                        data: item.data,
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 6,
+                        itemStyle: { color: themeColors[idx % themeColors.length] },
+                        lineStyle: { width: 3 }
+                    }));
+
+                    timeChart.setOption({
+                        tooltip: { trigger: 'axis', backgroundColor: 'rgba(30, 41, 59, 0.9)' },
+                        legend: { textStyle: { color: '#cbd5e1' }, bottom: 0 },
+                        grid: { top: '5%', left: '3%', right: '4%', bottom: '15%', containLabel: true },
+                        xAxis: { type: 'category', data: timeLabels, axisLabel: { color: '#94a3b8', rotate: 45 } },
+                        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
+                        series: timeDatasets
+                    });
+                    
+                    window.addEventListener('resize', () => timeChart.resize());
+                }
+            };
+
+            onMounted(() => {
+                setTimeout(initCharts, 50);
+            });
+
+            return {};
+        }
+    }).mount('#company-analysis-app');
+</script>
+{% endblock %}

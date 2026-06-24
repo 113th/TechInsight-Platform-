@@ -1,0 +1,359 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}娛樂電影口碑分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl">
+        <div>
+            <h1 class="text-3xl font-black bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent mb-2">
+                🎬 娛樂電影口碑分析
+            </h1>
+            <p class="text-slate-400 font-medium">期末專題 Feature App：探勘同一部電影在 PTT 電影版 與 八卦版 的評價落差</p>
+        </div>
+        
+        <form method="get" class="flex gap-3">
+            <select name="movie" class="bg-slate-800 border border-slate-600 text-white rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none transition-all shadow-lg font-medium">
+                {% for m in all_movies %}
+                    <option value="{{ m }}" {% if m == selected_movie %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 hover:-translate-y-0.5">
+                切換電影
+            </button>
+        </form>
+    </div>
+
+    <!-- ============================================= -->
+    <!-- 數據概覽卡片 (Dashboard 設計) -->
+    <!-- ============================================= -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700/50 backdrop-blur-xl group hover:border-purple-500/40 transition-all duration-300">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-xl">🎬</span>
+                </div>
+                <span class="text-slate-400 text-sm font-medium">收錄電影</span>
+            </div>
+            <p class="text-3xl font-black text-white">{{ total_movies }}</p>
+            <p class="text-xs text-purple-400 mt-1">2026上半年強檔</p>
+        </div>
+        <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700/50 backdrop-blur-xl group hover:border-blue-500/40 transition-all duration-300">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-xl">💬</span>
+                </div>
+                <span class="text-slate-400 text-sm font-medium">總評論數</span>
+            </div>
+            <p class="text-3xl font-black text-white">{{ total_reviews }}</p>
+            <p class="text-xs text-blue-400 mt-1">電影版 + 八卦版 累計</p>
+        </div>
+        <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700/50 backdrop-blur-xl group hover:border-green-500/40 transition-all duration-300">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-xl">📈</span>
+                </div>
+                <span class="text-slate-400 text-sm font-medium">電影版平均評分</span>
+            </div>
+            <p class="text-3xl font-black text-green-400">{{ ptt_avg }}</p>
+            <p class="text-xs text-slate-500 mt-1">本片 / 全站 {{ global_ptt_avg }}</p>
+        </div>
+        <div class="bg-slate-900/50 p-5 rounded-2xl border border-slate-700/50 backdrop-blur-xl group hover:border-yellow-500/40 transition-all duration-300">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-xl">📉</span>
+                </div>
+                <span class="text-slate-400 text-sm font-medium">八卦版平均評分</span>
+            </div>
+            <p class="text-3xl font-black text-yellow-400">{{ dcard_avg }}</p>
+            <p class="text-xs text-slate-500 mt-1">本片 / 全站 {{ global_dcard_avg }}</p>
+        </div>
+    </div>
+
+    <!-- AI 分析區塊 (Gemini LLM 生成式 AI) -->
+    <div class="bg-slate-900/40 border border-purple-500/20 rounded-2xl overflow-hidden backdrop-blur-xl shadow-xl">
+        <div class="p-6 border-b border-slate-700/50 bg-slate-800/30 flex justify-between items-center">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="text-2xl">🤖</span> AI 跨看板綜合評價
+                <span class="ml-2 text-xs text-slate-500 font-normal">Gemini LLM 生成式 AI</span>
+            </h2>
+            <button id="btn-ai-analyze" onclick="startAiAnalysis()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white px-5 py-2 rounded-xl font-medium transition-all shadow flex items-center gap-2 group">
+                <svg class="w-5 h-5 text-purple-400 group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                立即生成報告
+            </button>
+        </div>
+        <div id="ai-result-container" class="hidden p-8">
+            <div id="ai-loading" class="flex flex-col items-center justify-center py-10">
+                <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-500 mb-4"></div>
+                <p class="text-purple-400 font-medium animate-pulse">Gemini 正在耙梳電影版與八卦版評論...</p>
+            </div>
+            <div id="ai-content" class="hidden prose prose-invert prose-purple max-w-none text-slate-300"></div>
+        </div>
+    </div>
+
+    <!-- 星級分佈 + 每日聲量趨勢 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="text-pink-400">📊</span> 電影版 vs 八卦版 星級分佈
+                <span class="ml-auto text-xs text-slate-500 font-normal">統計分析</span>
+            </h2>
+            <div class="relative h-[300px] w-full">
+                <canvas id="ratingChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="text-blue-400">📈</span> 過去 30 天討論聲量趨勢
+                <span class="ml-auto text-xs text-slate-500 font-normal">趨勢分析</span>
+            </h2>
+            <div class="relative h-[300px] w-full">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 情緒佔比甜甜圈 + 結巴斷詞關鍵字 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl group hover:border-emerald-500/30 transition-all duration-300">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="bg-emerald-500/20 text-emerald-400 p-2 rounded-lg shadow-[0_0_15px_rgba(16,185,129,0.2)]">🍩</span>
+                情緒聲量佔比
+                <span class="ml-auto text-xs text-slate-500 font-normal">情緒分析</span>
+            </h2>
+            <div class="h-[280px] relative flex justify-center">
+                <canvas id="sentimentDonutChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl group hover:border-indigo-500/30 transition-all duration-300">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="bg-indigo-500/20 text-indigo-400 p-2 rounded-lg shadow-[0_0_15px_rgba(99,102,241,0.2)]">🔠</span>
+                熱門討論關鍵字 Top 10
+                <span class="ml-auto text-xs text-slate-500 font-normal">結巴斷詞</span>
+            </h2>
+            <div class="h-[280px] relative">
+                <canvas id="keywordBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 文字雲 -->
+    <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl group hover:border-cyan-500/30 transition-all duration-300">
+        <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+            <span class="bg-cyan-500/20 text-cyan-400 p-2 rounded-lg shadow-[0_0_15px_rgba(6,182,212,0.2)]">☁️</span>
+            評論文字雲
+            <span class="ml-auto text-xs text-slate-500 font-normal">文字探勘</span>
+        </h2>
+        <div id="wordcloud-container" class="h-[350px] w-full flex items-center justify-center bg-slate-800/30 rounded-xl overflow-hidden">
+            <canvas id="wordCloudCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- 共現分析 + 每週聲量 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl group hover:border-rose-500/30 transition-all duration-300">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="bg-rose-500/20 text-rose-400 p-2 rounded-lg shadow-[0_0_15px_rgba(244,63,94,0.2)]">🔗</span>
+                關鍵字共現分析
+                <span class="ml-auto text-xs text-slate-500 font-normal">關聯分析</span>
+            </h2>
+            <div class="h-[300px] relative">
+                <canvas id="coOccurrenceChart"></canvas>
+            </div>
+        </div>
+        <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl group hover:border-amber-500/30 transition-all duration-300">
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <span class="bg-amber-500/20 text-amber-400 p-2 rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.2)]">📅</span>
+                近 12 週聲量對比
+                <span class="ml-auto text-xs text-slate-500 font-normal">趨勢分析</span>
+            </h2>
+            <div class="h-[300px] relative">
+                <canvas id="weeklyStackedChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 原始評論摘錄 -->
+    <div class="bg-slate-900/50 rounded-2xl border border-slate-700/50 backdrop-blur-xl shadow-xl overflow-hidden">
+        <div class="p-6 border-b border-slate-700/50 flex items-center gap-2">
+            <h2 class="text-xl font-bold text-white">📝 原始評論摘錄 (最新 10 筆)</h2>
+            <span class="ml-auto text-xs text-slate-500 font-normal">Selenium 爬蟲資料</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+                <thead class="bg-slate-800/50 text-slate-400 uppercase font-bold text-xs tracking-wider">
+                    <tr>
+                        <th class="px-6 py-4">來源看板</th>
+                        <th class="px-6 py-4">日期</th>
+                        <th class="px-6 py-4">星級</th>
+                        <th class="px-6 py-4 w-1/2">內容</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/50">
+                    {% for r in recent_reviews %}
+                    <tr class="hover:bg-slate-800/30 transition-colors">
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold {% if r.platform == 'PTT電影版' %}bg-green-500/20 text-green-400 border border-green-500/30{% else %}bg-orange-500/20 text-orange-400 border border-orange-500/30{% endif %}">
+                                {{ r.platform }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">{{ r.date|date:"Y-m-d" }}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex text-yellow-400">
+                                {% for i in "12345"|make_list %}
+                                    {% if forloop.counter <= r.rating %}★{% else %}<span class="text-slate-600">★</span>{% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-slate-400">{{ r.content }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="px-6 py-8 text-center text-slate-500">尚無評論資料</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js + Marked.js + WordCloud2 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+
+    // 1. 星級對比圖
+    new Chart(document.getElementById('ratingChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: ['1星', '2星', '3星', '4星', '5星'],
+            datasets: [
+                { label: 'PTT電影版', data: {{ ptt_rating_data|safe }}, backgroundColor: 'rgba(34,197,94,0.7)', borderColor: 'rgb(34,197,94)', borderWidth: 1, borderRadius: 4 },
+                { label: 'PTT八卦版', data: {{ dcard_rating_data|safe }}, backgroundColor: 'rgba(249,115,22,0.7)', borderColor: 'rgb(249,115,22)', borderWidth: 1, borderRadius: 4 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.1)' } }, x: { grid: { display: false } } }
+        }
+    });
+
+    // 2. 聲量趨勢圖
+    new Chart(document.getElementById('trendChart').getContext('2d'), {
+        type: 'line',
+        data: {
+            labels: {{ trend_labels|safe }},
+            datasets: [
+                { label: '電影版', data: {{ ptt_trend_data|safe }}, borderColor: 'rgb(34,197,94)', backgroundColor: 'rgba(34,197,94,0.1)', borderWidth: 2, tension: 0.4, fill: true },
+                { label: '八卦版', data: {{ dcard_trend_data|safe }}, borderColor: 'rgb(249,115,22)', backgroundColor: 'rgba(249,115,22,0.1)', borderWidth: 2, tension: 0.4, fill: true }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.1)' } }, x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } }
+        }
+    });
+
+    // 3. 情緒聲量佔比甜甜圈圖
+    const sentimentCounts = {{ sentiment_counts|safe }};
+    const totalSentiment = sentimentCounts.reduce((a, b) => a + b, 0);
+    new Chart(document.getElementById('sentimentDonutChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: ['😊 好評', '😐 中立', '😡 負評'],
+            datasets: [{ data: sentimentCounts, backgroundColor: ['rgba(34,197,94,0.8)', 'rgba(156,163,175,0.8)', 'rgba(239,68,68,0.8)'], borderColor: ['rgba(34,197,94,1)', 'rgba(156,163,175,1)', 'rgba(239,68,68,1)'], borderWidth: 2, hoverOffset: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '65%',
+            plugins: { legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,0.7)', padding: 15, font: { size: 13 } } },
+                tooltip: { callbacks: { label: function(ctx) { let pct = totalSentiment > 0 ? ((ctx.raw / totalSentiment) * 100).toFixed(1) : 0; return ctx.label + ': ' + ctx.raw + ' 篇 (' + pct + '%)'; } } } }
+        }
+    });
+
+    // 4. 結巴斷詞 Top 10 關鍵字
+    const ctxKeyword = document.getElementById('keywordBarChart').getContext('2d');
+    let gradientKw = ctxKeyword.createLinearGradient(0, 0, 400, 0);
+    gradientKw.addColorStop(0, 'rgba(99,102,241,0.8)');
+    gradientKw.addColorStop(1, 'rgba(168,85,247,0.8)');
+    new Chart(ctxKeyword, {
+        type: 'bar',
+        data: { labels: {{ keyword_labels|safe }}, datasets: [{ label: '提及次數', data: {{ keyword_data|safe }}, backgroundColor: gradientKw, borderRadius: 6, barThickness: 22 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+            scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.5)' } }, y: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.8)', font: { size: 13 } } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // 5. 文字雲
+    const wordcloudData = {{ wordcloud_data|safe }};
+    const wcCanvas = document.getElementById('wordCloudCanvas');
+    const wcContainer = document.getElementById('wordcloud-container');
+    wcCanvas.width = wcContainer.offsetWidth;
+    wcCanvas.height = 350;
+    if (wordcloudData.length > 0) {
+        const maxSize = Math.max(...wordcloudData.map(d => d.size));
+        const colors = ['#a78bfa','#818cf8','#6366f1','#34d399','#22d3ee','#f472b6','#fb923c','#fbbf24','#a3e635','#f87171'];
+        WordCloud(wcCanvas, {
+            list: wordcloudData.map(d => [d.text, Math.max(12, Math.round((d.size / maxSize) * 80))]),
+            gridSize: 8, weightFactor: 1, fontFamily: "'Inter', 'Noto Sans TC', sans-serif",
+            color: function() { return colors[Math.floor(Math.random() * colors.length)]; },
+            backgroundColor: 'transparent', rotateRatio: 0.3, shape: 'circle',
+        });
+    }
+
+    // 6. 關鍵字共現分析 Bubble Chart
+    const coData = {{ co_occurrence|safe }};
+    const bubbleColors = ['rgba(244,63,94,0.7)','rgba(168,85,247,0.7)','rgba(99,102,241,0.7)','rgba(34,211,238,0.7)','rgba(34,197,94,0.7)','rgba(234,179,8,0.7)','rgba(249,115,22,0.7)','rgba(236,72,153,0.7)','rgba(139,92,246,0.7)','rgba(14,165,233,0.7)','rgba(132,204,22,0.7)','rgba(251,146,60,0.7)','rgba(192,38,211,0.7)','rgba(20,184,166,0.7)','rgba(225,29,72,0.7)'];
+    new Chart(document.getElementById('coOccurrenceChart').getContext('2d'), {
+        type: 'bubble',
+        data: { datasets: coData.map((item, i) => ({ label: item.source + ' × ' + item.target, data: [{ x: i+1, y: item.count, r: Math.min(item.count * 3 + 5, 35) }], backgroundColor: bubbleColors[i%bubbleColors.length], borderWidth: 1 })) },
+        options: { responsive: true, maintainAspectRatio: false,
+            scales: { x: { display: false }, y: { beginAtZero: true, title: { display: true, text: '共現次數', color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.1)' } } },
+            plugins: { legend: { display: true, position: 'bottom', labels: { color: 'rgba(255,255,255,0.6)', font: { size: 10 }, boxWidth: 12, padding: 8 } },
+                tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': 共現 ' + ctx.raw.y + ' 次'; } } } }
+        }
+    });
+
+    // 7. 每週聲量堆疊圖
+    new Chart(document.getElementById('weeklyStackedChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: {{ weekly_labels|safe }},
+            datasets: [
+                { label: 'PTT電影版', data: {{ weekly_ptt|safe }}, backgroundColor: 'rgba(34,197,94,0.7)', borderColor: 'rgb(34,197,94)', borderWidth: 1, borderRadius: 2 },
+                { label: 'PTT八卦版', data: {{ weekly_dcard|safe }}, backgroundColor: 'rgba(249,115,22,0.7)', borderColor: 'rgb(249,115,22)', borderWidth: 1, borderRadius: 2 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false,
+            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: 'rgba(148,163,184,0.1)' } } },
+            plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } }
+        }
+    });
+});
+
+// AI 綜合分析
+function startAiAnalysis() {
+    const btn = document.getElementById('btn-ai-analyze');
+    const container = document.getElementById('ai-result-container');
+    const loading = document.getElementById('ai-loading');
+    const content = document.getElementById('ai-content');
+    btn.disabled = true; btn.innerHTML = '分析中...'; btn.classList.add('opacity-50','cursor-not-allowed');
+    container.classList.remove('hidden'); loading.classList.remove('hidden'); content.classList.add('hidden');
+    fetch('/api/analyze-movie/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' }, body: JSON.stringify({ movie_name: "{{ selected_movie }}" }) })
+    .then(r => r.json()).then(data => {
+        loading.classList.add('hidden'); content.classList.remove('hidden');
+        content.innerHTML = data.status === 'success' ? marked.parse(data.analysis_result) :
+            `<div class="p-4 bg-red-900/30 border border-red-500/50 rounded-xl text-red-400"><p class="font-bold">分析失敗</p><p>${data.message}</p></div>`;
+    }).catch(e => {
+        loading.classList.add('hidden'); content.classList.remove('hidden');
+        content.innerHTML = `<div class="p-4 bg-red-900/30 border border-red-500/50 rounded-xl text-red-400"><p class="font-bold">網路連線錯誤</p><p>${e}</p></div>`;
+    }).finally(() => {
+        btn.disabled = false; btn.classList.remove('opacity-50','cursor-not-allowed');
+        btn.innerHTML = `<svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> 重新分析`;
+    });
+}
+</script>
+{% endblock %}

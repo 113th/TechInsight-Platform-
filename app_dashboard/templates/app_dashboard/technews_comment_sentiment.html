@@ -1,0 +1,247 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}留言情緒監測 - TechInsight{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-brand-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 relative z-10">
+            <div>
+                <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+                    <svg class="w-8 h-8 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    新聞與留言情緒監測
+                </h1>
+                <p class="text-slate-400">即時掌握 TechNews 新聞風向與 AI 推估網民可能留言情緒。</p>
+            </div>
+            
+            <form method="get" class="flex w-full md:w-auto gap-0 shadow-lg">
+                <input type="text" name="keyword" value="{{ keyword }}" placeholder="輸入關鍵字、公司、人名..." 
+                    class="form-input rounded-r-none border-r-0 focus:ring-0 w-full md:w-64 bg-slate-900/80 border-slate-700 text-white placeholder-slate-500">
+                
+                <select name="category" class="form-input rounded-none border-l-0 border-r-0 focus:ring-0 bg-slate-900/80 border-slate-700 text-slate-300 w-32 appearance-none">
+                    {% for c in categories %}
+                        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                
+                <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white px-6 font-semibold transition-colors flex items-center justify-center">
+                    搜尋
+                </button>
+                <a href="/technews-comment-sentiment/" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-4 rounded-r-xl border border-slate-600 border-l-0 font-medium flex items-center justify-center transition-colors">
+                    清除
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="card bg-gradient-to-br from-slate-800 to-slate-900 p-6 flex flex-col justify-center items-center relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all"></div>
+            <p class="text-sm text-slate-400 mb-2">符合條件新聞數</p>
+            <p class="text-4xl font-bold text-white neon-text">{{ total_articles }}</p>
+        </div>
+        <div class="card bg-gradient-to-br from-slate-800 to-slate-900 p-6 flex flex-col justify-center items-center relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-purple-500/10 rounded-full blur-xl group-hover:bg-purple-500/20 transition-all"></div>
+            <p class="text-sm text-slate-400 mb-2">已完成情緒分析</p>
+            <p class="text-4xl font-bold text-white drop-shadow-[0_0_8px_rgba(168,85,247,0.8)]">{{ analyzed_articles }}</p>
+        </div>
+        <div class="card bg-gradient-to-br from-slate-800 to-slate-900 p-6 flex flex-col justify-center items-center relative overflow-hidden group">
+            <div class="absolute -right-4 -bottom-4 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl group-hover:bg-emerald-500/20 transition-all"></div>
+            <p class="text-sm text-slate-400 mb-2">資料來源</p>
+            <p class="text-3xl font-bold text-white drop-shadow-[0_0_8px_rgba(16,185,129,0.8)]">TechNews</p>
+        </div>
+    </div>
+
+    <!-- Articles List -->
+    <div class="space-y-6">
+        {% for article in articles %}
+            {% with s=article.sentiment %}
+            <div class="card p-0 overflow-hidden border border-slate-700/50">
+                <!-- Article Header -->
+                <div class="p-6 border-b border-slate-700/50 flex flex-wrap justify-between items-center gap-4 bg-slate-800/30">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="bg-brand-900/40 text-brand-400 border border-brand-500/30 px-3 py-1 rounded-full text-xs font-bold">{{ article.category }}</span>
+                        <span class="bg-slate-800 text-slate-400 border border-slate-700 px-3 py-1 rounded-full text-xs">發布日期：{{ article.date|default:"未標記" }}</span>
+                        {% if s.is_analyzed %}
+                            <span class="bg-emerald-900/30 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                已分析
+                            </span>
+                        {% else %}
+                            <span class="bg-slate-700 text-slate-400 border border-slate-600 px-3 py-1 rounded-full text-xs font-bold">等待分析</span>
+                        {% endif %}
+                    </div>
+                    <div class="bg-slate-700 text-slate-200 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        AI 推估留言情緒
+                    </div>
+                </div>
+
+                <!-- Article Content -->
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold text-slate-100 mb-4 leading-snug">{{ article.title }}</h2>
+                    <p class="text-slate-400 leading-relaxed mb-4">{{ article.summary|default:"此新聞尚無摘要。" }}</p>
+
+                    {% if article.companies or article.keywords %}
+                        <div class="flex flex-wrap gap-4 text-sm text-slate-500 mb-6 bg-slate-900/50 p-4 rounded-xl border border-slate-800">
+                            {% if article.companies %}
+                                <div><strong class="text-slate-400">相關公司：</strong>{{ article.companies }}</div>
+                            {% endif %}
+                            {% if article.keywords %}
+                                <div><strong class="text-slate-400">關鍵字：</strong>{{ article.keywords }}</div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Analysis Section -->
+                {% if s %}
+                    <div class="grid grid-cols-1 lg:grid-cols-12 border-t border-slate-700/50 bg-slate-900/30">
+                        <!-- Left: Overall Sentiment -->
+                        <div class="lg:col-span-5 p-6 border-b lg:border-b-0 lg:border-r border-slate-700/50 flex flex-col items-center justify-center">
+                            <h3 class="text-lg font-bold text-white mb-6">新聞情緒基調</h3>
+                            
+                            <div class="relative w-40 h-40 rounded-full mb-6" style="background: conic-gradient(#10b981 0% {{ s.positive_score }}%, #ef4444 {{ s.positive_score }}% {{ s.positive_score|add:s.negative_score }}%, #475569 {{ s.positive_score|add:s.negative_score }}% 100%);">
+                                <div class="absolute inset-2 bg-dark-card rounded-full flex flex-col items-center justify-center shadow-inner">
+                                    <span class="text-2xl font-bold text-white">{{ s.positive_score }}%</span>
+                                    <span class="text-xs text-emerald-400 font-medium mt-1">正面居多</span>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4 text-sm font-bold w-full justify-center">
+                                <div class="flex flex-col items-center"><span class="w-3 h-3 rounded-full bg-emerald-500 mb-1"></span><span class="text-emerald-400">{{ s.positive_score }}%</span></div>
+                                <div class="flex flex-col items-center"><span class="w-3 h-3 rounded-full bg-slate-500 mb-1"></span><span class="text-slate-400">{{ s.neutral_score }}%</span></div>
+                                <div class="flex flex-col items-center"><span class="w-3 h-3 rounded-full bg-red-500 mb-1"></span><span class="text-red-400">{{ s.negative_score }}%</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Comments Emotion -->
+                        <div class="lg:col-span-7 p-6">
+                            <h3 class="text-lg font-bold text-white mb-4">留言情緒推估分佈</h3>
+                            
+                            <div class="bg-slate-800/50 border border-slate-700 p-4 rounded-xl mb-6">
+                                <span class="bg-brand-900/50 text-brand-400 text-xs font-bold px-2 py-1 rounded mr-2 border border-brand-500/30">AI 分析結論</span>
+                                <span class="text-slate-300 text-sm leading-relaxed">{{ s.ai_summary }}</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-cyan-500/50 transition-colors">
+                                    <span class="text-2xl font-bold text-cyan-400">{{ s.cheer_up }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-400 mt-1">打氣</span>
+                                </div>
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-yellow-500/50 transition-colors">
+                                    <span class="text-2xl font-bold text-yellow-500">{{ s.happy }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-400 mt-1">開心</span>
+                                </div>
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-orange-500/50 transition-colors">
+                                    <span class="text-2xl font-bold text-orange-500">{{ s.mixed }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-400 mt-1">五味雜陳</span>
+                                </div>
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-purple-500/50 transition-colors">
+                                    <span class="text-2xl font-bold text-purple-500">{{ s.dumbfounded }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-400 mt-1">傻眼</span>
+                                </div>
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-red-500/50 transition-colors">
+                                    <span class="text-2xl font-bold text-red-500">{{ s.angry }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-400 mt-1">生氣</span>
+                                </div>
+                                <div class="bg-slate-800/80 p-3 rounded-xl flex flex-col items-center justify-center border border-slate-700/50 hover:border-slate-400/50 transition-colors">
+                                    <span class="text-2xl font-bold text-slate-400">{{ s.sad }}<span class="text-sm">%</span></span>
+                                    <span class="text-xs font-bold text-slate-500 mt-1">悲傷</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="p-6 border-t border-slate-700/50 bg-slate-900/30 flex flex-col items-center justify-center">
+                        <p class="text-slate-500 text-sm mb-4">此新聞尚未分析，您可以使用 AI 立即推估留言情緒。</p>
+                        <button onclick="analyzeSentiment({{ article.id }}, this)" class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-2 rounded-xl font-medium transition-colors flex items-center gap-2 group shadow-[0_0_15px_rgba(139,92,246,0.3)]">
+                            <span class="spinner hidden animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                            <span class="btn-text flex items-center gap-2">
+                                🤖 AI 立即分析
+                                <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </span>
+                        </button>
+                    </div>
+                {% endif %}
+
+                <!-- Footer Actions -->
+                <div class="p-4 border-t border-slate-700/50 bg-slate-800/20 flex flex-wrap justify-center gap-4">
+                    <a href="{{ article.url }}" target="_blank" class="text-sm text-brand-400 hover:text-brand-300 bg-brand-900/20 px-4 py-2 rounded-lg border border-brand-500/20 hover:border-brand-500/50 transition-all font-medium flex items-center gap-2">
+                        查看 TechNews 原文
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                    </a>
+
+                    <!-- Alpine.js could be used here, but we'll use a simple checkbox hack for pure CSS toggle -->
+                    <label class="cursor-pointer">
+                        <input type="checkbox" class="peer sr-only">
+                        <div class="text-sm text-slate-300 hover:text-white bg-slate-800 px-4 py-2 rounded-lg border border-slate-600 hover:border-slate-500 transition-all font-medium flex items-center gap-2">
+                            檢視全文內容
+                            <svg class="w-4 h-4 transition-transform peer-checked:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="hidden peer-checked:block mt-4 p-6 bg-slate-900/80 border border-slate-700 rounded-xl text-slate-300 text-sm leading-loose whitespace-pre-line text-left">
+                            {{ article.content|default:"沒有新聞全文資料。" }}
+                        </div>
+                    </label>
+                </div>
+            </div>
+            {% endwith %}
+        {% empty %}
+            <div class="card p-12 flex flex-col items-center justify-center text-center">
+                <svg class="w-16 h-16 text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h3 class="text-xl font-bold text-slate-300 mb-2">沒有符合條件的新聞</h3>
+                <p class="text-slate-500">目前找不到符合您搜尋條件的資料，請換一個關鍵字或分類試試看。</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+async function analyzeSentiment(articleId, btn) {
+    const spinner = btn.querySelector('.spinner');
+    const btnText = btn.querySelector('.btn-text');
+    
+    // UI Loading state
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+    spinner.classList.remove('hidden');
+    btnText.textContent = "AI 分析中...";
+
+    try {
+        const response = await fetch('/api/analyze-sentiment/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ article_id: articleId })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            btnText.textContent = "分析完成！";
+            btn.classList.replace('bg-brand-600', 'bg-emerald-600');
+            // Reload page to show the new sentiment data
+            setTimeout(() => {
+                window.location.reload();
+            }, 800);
+        } else {
+            alert(data.error || "分析失敗，請稍後再試。");
+            btn.disabled = false;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+            spinner.classList.add('hidden');
+            btnText.innerHTML = `🤖 重新分析`;
+        }
+    } catch (error) {
+        alert("網路錯誤，請稍後再試。");
+        btn.disabled = false;
+        btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        spinner.classList.add('hidden');
+        btnText.innerHTML = `🤖 重新分析`;
+    }
+}
+</script>
+{% endblock %}

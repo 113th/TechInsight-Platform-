@@ -1,0 +1,32 @@
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Environment Variables (CRITICAL: Do NOT upload API keys!)
+.env
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Temporary Files (Word/Windows)
+~$*.docx
+~*.tmp
+.DS_Store
+
+# Static Files (If collected dynamically)
+staticfiles/
+
+# 註：data_dump.backup 不會被忽略，因為這對期末專題還原資料庫非常重要！
+*.docx

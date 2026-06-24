@@ -1,0 +1,341 @@
+{% extends "app_dashboard/base.html" %}
+
+{% block title %}關鍵詞相關性分析 - TechInsight{% endblock %}
+
+{% block content %}
+<div id="correlation-analysis-app" class="space-y-6" v-cloak>
+    <!-- Header -->
+    <div class="glass p-8 rounded-3xl relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[300px] h-[300px] bg-sky-500/20 blur-[80px] rounded-full pointer-events-none"></div>
+        <h1 class="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+            <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+            關鍵字相關性分析 (Pearson Correlation)
+        </h1>
+        <p class="text-slate-400">
+            輸入兩組科技新聞關鍵字，系統會計算每日新聞聲量，並使用皮爾森相關係數分析兩者的趨勢是否相關。
+        </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Left: Input & Info -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <div class="card relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-sky-600/10 rounded-full blur-2xl"></div>
+                <h2 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                    輸入分析條件
+                </h2>
+                
+                <div class="space-y-4 relative z-10">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">關鍵字 A</label>
+                        <input type="text" v-model="form.keyword1" 
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-sky-500 focus:ring-sky-500" 
+                            placeholder="例如：台積電" @keyup.enter="analyze">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">關鍵字 B</label>
+                        <input type="text" v-model="form.keyword2" 
+                            class="form-input w-full bg-slate-900/50 border-slate-700 text-white rounded-xl focus:border-sky-500 focus:ring-sky-500" 
+                            placeholder="例如：NVIDIA" @keyup.enter="analyze">
+                    </div>
+                    <button @click="analyze" :disabled="loading" class="w-full btn-primary bg-sky-600 hover:bg-sky-500 flex justify-center items-center gap-2 shadow-[0_0_15px_rgba(2,132,199,0.4)]">
+                        <span v-if="loading" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
+                        <span v-text="loading ? '分析中...' : '開始相關性分析'"></span>
+                    </button>
+                    <p class="text-xs text-slate-500 mt-2">提示：建議輸入兩個公司、產業或技術關鍵字，例如：台積電/NVIDIA、AI/半導體。</p>
+                    <div v-if="error" class="p-3 bg-red-900/30 border border-red-500/50 text-red-400 text-sm rounded-lg" v-text="error"></div>
+                </div>
+            </div>
+
+            <!-- Analysis Status -->
+            <div class="card space-y-4">
+                <h3 class="text-lg font-bold text-slate-300">目前分析資訊</h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span class="text-slate-400">關鍵字 A</span>
+                        <span class="text-white font-bold" v-text="result.keyword1 || '尚未查詢'"></span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span class="text-slate-400">關鍵字 B</span>
+                        <span class="text-white font-bold" v-text="result.keyword2 || '尚未查詢'"></span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-700/50 pb-2">
+                        <span class="text-slate-400">分析方法</span>
+                        <span class="text-sky-400 bg-sky-900/30 px-2 py-0.5 rounded text-xs">Pearson correlation</span>
+                    </div>
+                    <div class="flex justify-between pb-1">
+                        <span class="text-slate-400">資料來源</span>
+                        <span class="text-slate-300">April_technews.csv</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Conclusion -->
+            <div class="card bg-gradient-to-br from-slate-800 to-indigo-900/40 border border-indigo-500/30">
+                <h3 class="text-lg font-bold text-indigo-300 mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    AI 自動分析結論
+                </h3>
+                <div class="text-slate-300 text-sm leading-relaxed whitespace-pre-line" v-html="analysisText"></div>
+            </div>
+
+        </div>
+
+        <!-- Right: Charts & Data -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Stats Row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="card p-4 flex flex-col justify-center items-center text-center">
+                    <div class="text-xs text-slate-400 mb-1">Pearson 相關係數</div>
+                    <div class="text-2xl font-bold" :class="getCoefColor(result.pearsonCoef)" v-text="result.pearsonCoef || '-'"></div>
+                </div>
+                <div class="card p-4 flex flex-col justify-center items-center text-center">
+                    <div class="text-xs text-slate-400 mb-1">p-value</div>
+                    <div class="text-2xl font-bold text-slate-200" v-text="result.pValue || '-'"></div>
+                </div>
+                <div class="card p-4 flex flex-col justify-center items-center text-center">
+                    <div class="text-xs text-slate-400 mb-1">關鍵字 A 總篇數</div>
+                    <div class="text-2xl font-bold text-sky-400" v-text="result.total1"></div>
+                </div>
+                <div class="card p-4 flex flex-col justify-center items-center text-center">
+                    <div class="text-xs text-slate-400 mb-1">關鍵字 B 總篇數</div>
+                    <div class="text-2xl font-bold text-emerald-400" v-text="result.total2"></div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Line Chart -->
+                <div class="card h-[350px] flex flex-col">
+                    <h3 class="text-lg font-bold text-white mb-2">每日聲量時間趨勢</h3>
+                    <div id="lineChart" class="flex-grow w-full"></div>
+                </div>
+                <!-- Scatter Chart -->
+                <div class="card h-[350px] flex flex-col">
+                    <h3 class="text-lg font-bold text-white mb-2">聲量散佈圖</h3>
+                    <div id="scatterChart" class="flex-grow w-full"></div>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="card">
+                <h3 class="text-lg font-bold text-white mb-4">每日聲量資料表</h3>
+                <div class="overflow-y-auto max-h-[300px]">
+                    <table class="w-full text-left text-sm text-slate-300">
+                        <thead class="text-xs text-slate-400 uppercase bg-slate-800/80 sticky top-0 z-10">
+                            <tr>
+                                <th class="px-4 py-3 rounded-tl-lg">日期</th>
+                                <th class="px-4 py-3" v-text="result.keyword1 || '關鍵字 A'"></th>
+                                <th class="px-4 py-3" v-text="result.keyword2 || '關鍵字 B'"></th>
+                                <th class="px-4 py-3 rounded-tr-lg">差距</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-if="!result.dates || result.dates.length === 0">
+                                <td colspan="4" class="px-4 py-6 text-center text-slate-500">尚未查詢資料</td>
+                            </tr>
+                            <tr v-for="(date, i) in result.dates" :key="i" class="border-b border-slate-700/50 hover:bg-slate-800/50">
+                                <td class="px-4 py-2" v-text="date"></td>
+                                <td class="px-4 py-2 text-sky-400" v-text="result.counts1[i]"></td>
+                                <td class="px-4 py-2 text-emerald-400" v-text="result.counts2[i]"></td>
+                                <td class="px-4 py-2 text-slate-400" v-text="Math.abs(result.counts1[i] - result.counts2[i])"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    [v-cloak] { display: none; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module">
+    import { createApp, ref, onMounted } from 'vue';
+
+    createApp({
+        setup() {
+            const form = ref({ keyword1: '台積電', keyword2: 'NVIDIA' });
+            const loading = ref(false);
+            const error = ref('');
+            
+            const result = ref({
+                keyword1: '', keyword2: '',
+                pearsonCoef: null, pValue: null,
+                total1: 0, total2: 0,
+                dates: [], counts1: [], counts2: []
+            });
+            
+            const analysisText = ref('尚未產生分析結果。請點擊「開始相關性分析」。');
+
+            let lineChartInstance = null;
+            let scatterChartInstance = null;
+
+            const getCoefColor = (val) => {
+                if (val === null || val === '-') return 'text-slate-400';
+                const v = parseFloat(val);
+                if (v >= 0.7) return 'text-emerald-400';
+                if (v >= 0.3) return 'text-sky-400';
+                if (v > -0.3) return 'text-slate-300';
+                if (v > -0.7) return 'text-orange-400';
+                return 'text-red-400';
+            };
+
+            const generateAnalysisText = (data) => {
+                const coef = Number(data.pearson_coef);
+                let level = "", meaning = "";
+
+                if (coef >= 0.7) {
+                    level = "<span class='text-emerald-400 font-bold'>高度正相關</span>";
+                    meaning = "兩組關鍵字的新聞聲量變化方向非常相似，可能受到相近產業事件或市場議題影響。";
+                } else if (coef >= 0.3) {
+                    level = "<span class='text-sky-400 font-bold'>中度正相關</span>";
+                    meaning = "兩組關鍵字的新聞聲量有一定程度的同步變化，但關係不是非常強烈。";
+                } else if (coef > -0.3) {
+                    level = "<span class='text-slate-300 font-bold'>低度相關</span>";
+                    meaning = "兩組關鍵字的新聞聲量變化關係不明顯，可能各自受到不同新聞事件影響。";
+                } else if (coef > -0.7) {
+                    level = "<span class='text-orange-400 font-bold'>中度負相關</span>";
+                    meaning = "兩組關鍵字的新聞聲量有部分反向變化的現象。";
+                } else {
+                    level = "<span class='text-red-400 font-bold'>高度負相關</span>";
+                    meaning = "兩組關鍵字的新聞聲量變化方向明顯相反。";
+                }
+
+                let morePopular = "";
+                const total1 = result.value.total1;
+                const total2 = result.value.total2;
+                
+                if (total1 > total2) {
+                    morePopular = `<span class="text-sky-400">${data.keyword1}</span> 的討論度高於 <span class="text-emerald-400">${data.keyword2}</span>。`;
+                } else if (total2 > total1) {
+                    morePopular = `<span class="text-emerald-400">${data.keyword2}</span> 的討論度高於 <span class="text-sky-400">${data.keyword1}</span>。`;
+                } else {
+                    morePopular = `兩組關鍵字的整體討論度接近。`;
+                }
+
+                return `
+                    <div class="space-y-3">
+                        <div><strong>分析結果：</strong>Pearson 相關係數為 <strong>${data.pearson_coef}</strong>，屬於 ${level}。</div>
+                        <div><strong>趨勢解讀：</strong>${meaning}</div>
+                        <div><strong>聲量比較：</strong>${morePopular}</div>
+                        <div class="text-xs text-slate-400 mt-2 p-2 bg-slate-900/50 rounded">${data.explanation || '依據統計資料產生。'}</div>
+                    </div>
+                `;
+            };
+
+            const drawCharts = () => {
+                // Line Chart
+                const lineDom = document.getElementById('lineChart');
+                if (lineDom) {
+                    if (!lineChartInstance) {
+                        lineChartInstance = echarts.init(lineDom, 'dark', { backgroundColor: 'transparent' });
+                        window.addEventListener('resize', () => lineChartInstance.resize());
+                    }
+                    lineChartInstance.setOption({
+                        tooltip: { trigger: 'axis', backgroundColor: 'rgba(30, 41, 59, 0.9)' },
+                        legend: { bottom: 0, textStyle: { color: '#cbd5e1' } },
+                        grid: { top: '10%', left: '5%', right: '5%', bottom: '15%', containLabel: true },
+                        xAxis: { type: 'category', boundaryGap: false, data: result.value.dates, axisLabel: { color: '#94a3b8' } },
+                        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } } },
+                        series: [
+                            { name: result.value.keyword1, type: 'line', smooth: true, data: result.value.counts1, itemStyle: { color: '#38bdf8' }, lineStyle: { width: 2 } },
+                            { name: result.value.keyword2, type: 'line', smooth: true, data: result.value.counts2, itemStyle: { color: '#10b981' }, lineStyle: { width: 2 } }
+                        ]
+                    });
+                }
+
+                // Scatter Chart
+                const scatterDom = document.getElementById('scatterChart');
+                if (scatterDom) {
+                    if (!scatterChartInstance) {
+                        scatterChartInstance = echarts.init(scatterDom, 'dark', { backgroundColor: 'transparent' });
+                        window.addEventListener('resize', () => scatterChartInstance.resize());
+                    }
+                    
+                    const scatterData = result.value.dates.map((_, i) => [
+                        result.value.counts1[i], 
+                        result.value.counts2[i]
+                    ]);
+
+                    scatterChartInstance.setOption({
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                            formatter: (p) => `${result.value.keyword1}: ${p.value[0]}<br/>${result.value.keyword2}: ${p.value[1]}`
+                        },
+                        grid: { top: '10%', left: '10%', right: '10%', bottom: '15%', containLabel: true },
+                        xAxis: { name: result.value.keyword1, type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } }, axisLabel: { color: '#94a3b8' }, nameTextStyle: { color: '#38bdf8' } },
+                        yAxis: { name: result.value.keyword2, type: 'value', splitLine: { lineStyle: { color: '#334155', type: 'dashed' } }, axisLabel: { color: '#94a3b8' }, nameTextStyle: { color: '#10b981' } },
+                        series: [{
+                            type: 'scatter',
+                            symbolSize: 8,
+                            itemStyle: { color: '#8b5cf6', opacity: 0.8 },
+                            data: scatterData
+                        }]
+                    });
+                }
+            };
+
+            const analyze = async () => {
+                if (!form.value.keyword1.trim() || !form.value.keyword2.trim()) {
+                    error.value = '請輸入兩組關鍵字';
+                    return;
+                }
+
+                loading.value = true;
+                error.value = '';
+                analysisText.value = '分析中...';
+
+                try {
+                    const formData = new FormData();
+                    formData.append('keyword1', form.value.keyword1.trim());
+                    formData.append('keyword2', form.value.keyword2.trim());
+
+                    const res = await fetch('/api/correlation-analysis/', { method: 'POST', body: formData });
+                    const data = await res.json();
+
+                    if (data.error) {
+                        error.value = data.error;
+                        analysisText.value = `<span class="text-red-400">分析失敗：${data.error}</span>`;
+                    } else {
+                        result.value = {
+                            keyword1: data.keyword1,
+                            keyword2: data.keyword2,
+                            pearsonCoef: data.pearson_coef,
+                            pValue: data.p_value === null ? "未計算" : data.p_value,
+                            total1: data.keyword1_counts.reduce((a, b) => a + b, 0),
+                            total2: data.keyword2_counts.reduce((a, b) => a + b, 0),
+                            dates: data.dates,
+                            counts1: data.keyword1_counts,
+                            counts2: data.keyword2_counts
+                        };
+
+                        analysisText.value = generateAnalysisText(data);
+                        setTimeout(drawCharts, 50);
+                    }
+                } catch (e) {
+                    error.value = '系統連線錯誤';
+                    analysisText.value = '分析失敗。';
+                    console.error(e);
+                } finally {
+                    loading.value = false;
+                }
+            };
+
+            return {
+                form, loading, error, result, analysisText, analyze, getCoefColor
+            };
+        }
+    }).mount('#correlation-analysis-app');
+</script>
+{% endblock %}
